@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { doctors } from "@/lib/db/schema";
 import { NotFoundError } from "@/lib/errors";
@@ -9,7 +9,8 @@ export type Doctor = { id: string; name: string; phone: string | null; fax: stri
 const columns = { id: doctors.id, name: doctors.name, phone: doctors.phone, fax: doctors.fax };
 
 export async function listDoctors(): Promise<Doctor[]> {
-  return db.select(columns).from(doctors).orderBy(sql`${doctors.name} collate nocase`).all();
+  // SQLite collations only fold ASCII, which would put Ö after Z.
+  return db.select(columns).from(doctors).all().sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 export async function createDoctor(input: DoctorInput): Promise<Doctor> {

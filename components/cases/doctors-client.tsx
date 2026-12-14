@@ -103,13 +103,13 @@ export function DoctorsClient() {
             {visible.map((doctor) => (
               <li
                 key={doctor.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
               >
                 <span className="min-w-0 break-words font-medium">{doctor.name}</span>
-                <div className="order-last col-span-2 md:order-none md:col-span-1">
+                <div className="order-last col-span-2 lg:order-none lg:col-span-1">
                   <NumberCell label={t("phone")} value={doctor.phone} name={doctor.name} />
                 </div>
-                <div className="order-last col-span-2 md:order-none md:col-span-1">
+                <div className="order-last col-span-2 lg:order-none lg:col-span-1">
                   <NumberCell label={t("fax")} value={doctor.fax} name={doctor.name} />
                 </div>
                 <Button
