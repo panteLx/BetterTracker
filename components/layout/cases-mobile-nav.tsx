@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { fetchJson } from "@/lib/client-fetch";
 import { canWriteTracker as canWriteWorkspace } from "@/lib/auth/permissions";
-import { workspaceNavItems, isWorkspaceNavItemActive } from "@/components/layout/cases-header";
+import { workspaceNavItems, isWorkspaceNavItemActive, isLookupNavItem } from "@/components/layout/cases-header";
 
 type CaseWorkspace = {
   id: string;
@@ -34,10 +34,10 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
   const [lookupOpen, setLookupOpen] = useState(false);
   const allItems = workspaceNavItems(workspaceId);
   const navItems = allItems.filter(
-    (item) => item.key !== "settings" && item.key !== "ops" && item.key !== "pathology",
+    (item) => item.key !== "settings" && !isLookupNavItem(item),
   );
-  // OPS and pathology share one slot so the bar stays 2 + FAB + 2.
-  const lookupItems = allItems.filter((item) => item.key === "ops" || item.key === "pathology");
+  // The lookup pages share one slot so the bar stays 2 + FAB + 2.
+  const lookupItems = allItems.filter(isLookupNavItem);
   const lookupActive = lookupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
 
   const workspacesQuery = useQuery({

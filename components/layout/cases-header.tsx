@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  BookSearch,
   ClipboardList,
+  Contact,
   FileStack,
   FolderClock,
   ListChecks,
@@ -16,6 +18,13 @@ import {
   segmentedItemClass,
   segmentedTrackClass,
 } from "@/components/ui/segmented";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/layout/user-menu";
 import { ModuleSwitcher } from "@/components/layout/module-switcher";
 import { ThemeToggleButton } from "@/components/layout/theme-toggle";
@@ -39,6 +48,7 @@ export function workspaceNavItems(workspaceId: string) {
     { href: `/cases/${workspaceId}/submissions`, key: "submissions" as const, icon: FolderClock, exact: false },
     { href: `/cases/${workspaceId}/ops`, key: "ops" as const, icon: Search, exact: false },
     { href: `/cases/${workspaceId}/pathology`, key: "pathology" as const, icon: Microscope, exact: false },
+    { href: `/cases/${workspaceId}/doctors`, key: "doctors" as const, icon: Contact, exact: false },
     { href: `/cases/${workspaceId}/settings`, key: "settings" as const, icon: Settings, exact: false },
   ];
 }
@@ -48,6 +58,11 @@ export function isWorkspaceNavItemActive(
   item: { href: string; exact: boolean },
 ) {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href);
+}
+
+/** Reference pages that share one "lookup" slot in both the header and the phone bar. */
+export function isLookupNavItem(item: { key: string }) {
+  return item.key === "ops" || item.key === "pathology" || item.key === "doctors";
 }
 
 /**
@@ -61,6 +76,40 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
   const t = useTranslations("Nav");
   const navT = useTranslations("Cases.nav");
   const navItems = workspaceId ? workspaceNavItems(workspaceId) : [];
+  const lookupItems = navItems.filter(isLookupNavItem);
+  const lookupActive = lookupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
+
+  function renderLookup() {
+    return (
+      <DropdownMenu key="lookup">
+        <DropdownMenuTrigger
+          title={navT("lookup")}
+          className={segmentedItemClass({ variant: "track", size: "sm", active: lookupActive })}
+        >
+          <BookSearch className="h-3.5 w-3.5" />
+          <span className={lookupActive ? undefined : "sr-only xl:not-sr-only"}>{navT("lookup")}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="center" className="w-44">
+          {lookupItems.map((item) => {
+            const Icon = item.icon;
+            const active = isWorkspaceNavItemActive(pathname, item);
+            return (
+              <DropdownMenuItem key={item.href} asChild>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(active && "bg-accent")}
+                >
+                  <Icon className="mr-2 h-4 w-4" />
+                  {navT(item.key)}
+                </Link>
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
@@ -83,6 +132,11 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
             )}
           >
             {navItems.map((item) => {
+              if (isLookupNavItem(item)) {
+                // The group takes the place of its first member.
+                return item === lookupItems[0] ? renderLookup() : null;
+              }
+
               const Icon = item.icon;
               const active = isWorkspaceNavItemActive(pathname, item);
 
@@ -95,7 +149,7 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
                   className={segmentedItemClass({ variant: "track", size: "sm", active })}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  {/* Inactive labels collapse below xl so four items never collide with the right-hand controls. */}
+                  {/* Inactive labels collapse below xl so the items never collide with the right-hand controls. */}
                   <span className={active ? undefined : "sr-only xl:not-sr-only"}>{navT(item.key)}</span>
                 </Link>
               );

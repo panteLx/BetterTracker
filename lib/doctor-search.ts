@@ -1,0 +1,13 @@
+const digits = (value: string) => value.replace(/[\s\-/()]/g, "");
+
+export function matchesDoctor(
+  doctor: { name: string; phone: string | null; fax: string | null },
+  query: string
+) {
+  const text = query.trim().toLocaleLowerCase();
+  if (!text) return true;
+  if (doctor.name.toLocaleLowerCase().includes(text)) return true;
+  const number = digits(text);
+  // A query of only separators would otherwise match every number.
+  return number !== "" && [doctor.phone, doctor.fax].some((value) => value && digits(value).includes(number));
+}
