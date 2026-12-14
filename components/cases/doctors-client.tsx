@@ -13,6 +13,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { DoctorSheet } from "@/components/cases/doctor-sheet";
 import { fetchJson } from "@/lib/client-fetch";
 import { matchesDoctor } from "@/lib/doctor-search";
+import { formatPhone } from "@/lib/format-phone";
 import type { Doctor } from "@/lib/services/doctor-service";
 
 function NumberCell({ label, value, name }: { label: string; value: string | null; name: string }) {
@@ -33,7 +34,7 @@ function NumberCell({ label, value, name }: { label: string; value: string | nul
   return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="w-14 shrink-0 text-xs text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-all font-mono text-sm tabular-nums select-text">{value ?? "–"}</span>
+      <span className="min-w-0 break-all font-mono text-sm tabular-nums select-text">{value ? formatPhone(value) : "–"}</span>
       {value ? (
         <Button
           type="button"
@@ -103,7 +104,7 @@ export function DoctorsClient() {
             {visible.map((doctor) => (
               <li
                 key={doctor.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 lg:grid-cols-[minmax(0,1fr)_17rem_17rem_auto]"
               >
                 <span className="min-w-0 break-words font-medium">{doctor.name}</span>
                 <div className="order-last col-span-2 lg:order-none lg:col-span-1">
