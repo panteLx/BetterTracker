@@ -654,6 +654,16 @@ export const opsFavorites = sqliteTable("ops_favorites", {
   ...timestamps,
 });
 
+export const doctors = sqliteTable("doctors", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  fax: text("fax"),
+  ...timestamps,
+});
+
 export const appSettings = sqliteTable("app_settings", {
   id: text("id")
     .primaryKey()
