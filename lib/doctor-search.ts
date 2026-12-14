@@ -1,4 +1,6 @@
-const digits = (value: string) => value.replace(/[\s\-/()]/g, "");
+// Also folds the German country code (+49, 0049, optionally with "(0)") into the leading 0.
+const digits = (value: string) =>
+  value.replace(/[\s\-/().]/g, "").replace(/^(\+|00)490?/, "0");
 
 export function matchesDoctor(
   doctor: { name: string; phone: string | null; fax: string | null },
