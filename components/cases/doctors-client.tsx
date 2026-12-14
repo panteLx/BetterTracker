@@ -23,7 +23,7 @@ function NumberCell({ label, value, name }: { label: string; value: string | nul
   async function copy() {
     try {
       // navigator.clipboard is undefined over plain HTTP; this then throws.
-      await navigator.clipboard.writeText(value!);
+      await navigator.clipboard.writeText(formatPhone(value!));
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

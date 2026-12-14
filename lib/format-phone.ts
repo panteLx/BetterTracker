@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 
-/** Display only: the stored value stays what was typed, and is what gets copied. */
+/** For display and copying; the stored value stays what was typed. */
 export function formatPhone(value: string) {
   // Separators or notes mean someone already chose a layout (e.g. "-99" for an extension).
   if (!/^(\+|0)\d+$/.test(value)) return value;
