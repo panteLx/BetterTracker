@@ -2,7 +2,12 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
+import {
+  getRequestAuditContext,
+  logAuditEvent,
+  logReadAuditEvent,
+  mergeCaseFileIds,
+} from "@/lib/audit-log";
 import {
   createCaseFile,
   listCaseFiles,
@@ -47,14 +52,7 @@ export async function GET(
         resourceId: id,
         metadata: { workspaceId: id, caseFileIds: ids },
         windowMs: 60_000,
-        mergeMetadata: (existing, incoming) => {
-          const prev = (existing as { caseFileIds?: string[] } | null)?.caseFileIds ?? [];
-          const next = (incoming as { caseFileIds: string[] }).caseFileIds;
-          return {
-            workspaceId: id,
-            caseFileIds: [...new Set([...prev, ...next])].slice(0, 500),
-          };
-        },
+        mergeMetadata: mergeCaseFileIds,
         ...(await getRequestAuditContext()),
       });
     }

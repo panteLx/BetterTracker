@@ -74,6 +74,13 @@ export async function logReadAuditEvent(
   await logAuditEvent(input);
 }
 
+/** mergeMetadata for read events that list case file ids: unions the ids, keeps the rest from the newer event. */
+export function mergeCaseFileIds(existing: unknown, incoming: unknown) {
+  const prev = (existing as { caseFileIds?: string[] } | null)?.caseFileIds ?? [];
+  const next = incoming as { caseFileIds: string[] };
+  return { ...next, caseFileIds: [...new Set([...prev, ...next.caseFileIds])].slice(0, 500) };
+}
+
 export async function getRequestAuditContext() {
   const headerStore = await headers();
   return getAuditContextFromHeaders(headerStore);

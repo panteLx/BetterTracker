@@ -2,7 +2,7 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import { deleteInvoice, getInvoice } from "@/lib/services/case-invoice-service";
 import { mapServiceError, ok } from "@/lib/http";
 
@@ -14,7 +14,16 @@ export async function GET(request: Request, context: Context) {
   if (access.response) return access.response;
 
   try {
-    return ok({ item: await getInvoice(id, invoiceId) });
+    const item = await getInvoice(id, invoiceId);
+    await logReadAuditEvent({
+      actorUserId: access.user!.id,
+      action: "case_invoice_viewed",
+      resourceType: "case_invoice",
+      resourceId: invoiceId,
+      metadata: { workspaceId: id, caseFileIds: item.caseFiles.map((file) => file.id) },
+      ...(await getRequestAuditContext()),
+    });
+    return ok({ item });
   } catch (error) {
     return mapServiceError(error);
   }
