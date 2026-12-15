@@ -1,11 +1,14 @@
-import { requireCaseModuleApi } from "@/lib/auth/case-workspace-guards";
+import {
+  requireCaseDirectoryReadApi,
+  requireCaseDirectoryWriteApi,
+} from "@/lib/auth/case-workspace-guards";
 import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
 import { createDoctor, listDoctors } from "@/lib/services/doctor-service";
 import { doctorSchema } from "@/lib/validators/doctor";
 import { created, mapServiceError, ok, parseRequestJson } from "@/lib/http";
 
 export async function GET(request: Request) {
-  const access = await requireCaseModuleApi(request.headers);
+  const access = await requireCaseDirectoryReadApi(request.headers);
   if (access.response) return access.response;
 
   try {
@@ -16,7 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const access = await requireCaseModuleApi(request.headers);
+  const access = await requireCaseDirectoryWriteApi(request.headers);
   if (access.response) return access.response;
 
   try {

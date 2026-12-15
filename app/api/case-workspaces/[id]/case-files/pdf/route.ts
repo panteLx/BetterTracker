@@ -1,4 +1,5 @@
 import { requireCaseWorkspaceReadAccess } from "@/lib/auth/case-workspace-guards";
+import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
 import { getCaseWorkspaceById } from "@/lib/case-workspaces";
 import { listCaseFilesByIds } from "@/lib/services/case-file-service";
 import { renderPvsSubmissionPdf } from "@/lib/services/pdf/render-pvs-submission-pdf";
@@ -70,8 +71,18 @@ export async function POST(
       sections,
     });
 
+    await logAuditEvent({
+      actorUserId: access.user!.id,
+      action: "case_files_pdf_exported",
+      resourceType: "case_workspace",
+      resourceId: id,
+      metadata: { caseFileCount: caseFiles.length },
+      ...(await getRequestAuditContext()),
+    });
+
     return new Response(new Uint8Array(buffer), {
       headers: {
+        "Cache-Control": "no-store",
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="Ausgewaehlte_Akten_${asOf}.pdf"`,
       },

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/auth/guards";
-import { getCaseWorkspaceAccessForUser } from "@/lib/auth/case-workspace-access";
+import { getCaseWorkspaceAccessForUser, hasWorkspacePermission } from "@/lib/auth/case-workspace-access";
 import { canAccessCaseModule } from "@/lib/auth/permissions";
 import { forbidden } from "@/lib/http";
 
@@ -19,6 +19,29 @@ export async function requireCaseModuleApi(headers: Headers) {
   }
 
   return authResult;
+}
+
+// Shared data (e.g. the doctor directory) belongs to no single workspace, so
+// access follows from holding a membership somewhere rather than the module flag.
+async function requireCaseDirectoryApi(headers: Headers, mode: "read" | "write") {
+  const authResult = await requireCaseModuleApi(headers);
+  if (authResult.response || !authResult.user) {
+    return authResult;
+  }
+
+  if (!(await hasWorkspacePermission(authResult.user.id, mode))) {
+    return { user: null, response: forbidden() };
+  }
+
+  return authResult;
+}
+
+export function requireCaseDirectoryReadApi(headers: Headers) {
+  return requireCaseDirectoryApi(headers, "read");
+}
+
+export function requireCaseDirectoryWriteApi(headers: Headers) {
+  return requireCaseDirectoryApi(headers, "write");
 }
 
 async function loadCaseWorkspaceAccess(

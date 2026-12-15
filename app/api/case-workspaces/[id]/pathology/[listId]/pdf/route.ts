@@ -34,6 +34,7 @@ export async function GET(
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+        "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

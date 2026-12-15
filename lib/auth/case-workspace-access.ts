@@ -112,6 +112,17 @@ export async function getCaseWorkspaceAccessForUser(
   return toCaseWorkspaceAccess(row, row.permission as CaseWorkspacePermission);
 }
 
+/** Whether the user holds a qualifying permission in at least one workspace. */
+export async function hasWorkspacePermission(userId: string, mode: "read" | "write") {
+  const rows = await db
+    .select({ permission: caseWorkspaceMembers.permission })
+    .from(caseWorkspaceMembers)
+    .where(eq(caseWorkspaceMembers.userId, userId));
+
+  const check = mode === "write" ? canCreateWorkspaceContent : canReadWorkspace;
+  return rows.some((row) => check(row.permission as CaseWorkspacePermission));
+}
+
 export async function listCaseWorkspaceMembers(workspaceId: string) {
   return db
     .select({

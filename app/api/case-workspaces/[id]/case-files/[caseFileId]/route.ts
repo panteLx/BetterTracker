@@ -27,7 +27,7 @@ export async function PATCH(
             : "case_file_updated",
       resourceType: "case_file",
       resourceId: caseFileId,
-      metadata: updated,
+      metadata: { workspaceId: id, changedFields: Object.keys(body) },
       ...(await getRequestAuditContext()),
     });
 
