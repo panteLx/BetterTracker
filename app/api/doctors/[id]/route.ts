@@ -1,4 +1,4 @@
-import { requireCaseModuleApi } from "@/lib/auth/case-workspace-guards";
+import { requireCaseDirectoryWriteApi } from "@/lib/auth/case-workspace-guards";
 import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
 import { deleteDoctor, updateDoctor } from "@/lib/services/doctor-service";
 import { doctorSchema } from "@/lib/validators/doctor";
@@ -6,7 +6,7 @@ import { mapServiceError, ok, parseRequestJson } from "@/lib/http";
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const access = await requireCaseModuleApi(request.headers);
+  const access = await requireCaseDirectoryWriteApi(request.headers);
   if (access.response) return access.response;
 
   try {
@@ -27,7 +27,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const access = await requireCaseModuleApi(request.headers);
+  const access = await requireCaseDirectoryWriteApi(request.headers);
   if (access.response) return access.response;
 
   try {

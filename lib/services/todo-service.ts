@@ -12,6 +12,7 @@ import {
   todoListUpdateSchema,
 } from "@/lib/validators/todo";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { getCaseWorkspaceMemberByUser } from "@/lib/auth/case-workspace-access";
 
 const itemSelect = {
   id: todoItems.id,
@@ -177,6 +178,12 @@ export async function deleteTodoList(
   await db.delete(todoLists).where(eq(todoLists.id, listId));
 }
 
+async function assertAssigneeIsMember(workspaceId: string, assigneeUserId: string) {
+  if (!(await getCaseWorkspaceMemberByUser(workspaceId, assigneeUserId))) {
+    throw new ValidationError("Assignee must be a member of this workspace");
+  }
+}
+
 async function getTodoItemById(listId: string, itemId: string) {
   const rows = await db
     .select()
@@ -200,6 +207,9 @@ export async function createTodoItem(
   assertCanWrite(permission);
 
   const data = todoItemInputSchema.parse(input);
+  if (data.assigneeUserId) {
+    await assertAssigneeIsMember(workspaceId, data.assigneeUserId);
+  }
 
   const [{ count }] = await db
     .select({ count: sql<number>`count(*)` })
@@ -240,6 +250,9 @@ export async function updateTodoItem(
   assertCanWrite(permission);
 
   const data = todoItemUpdateSchema.parse(input);
+  if (data.assigneeUserId && data.assigneeUserId !== existing.assigneeUserId) {
+    await assertAssigneeIsMember(workspaceId, data.assigneeUserId);
+  }
 
   const [updated] = await db
     .update(todoItems)

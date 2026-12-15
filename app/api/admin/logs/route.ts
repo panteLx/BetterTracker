@@ -3,6 +3,24 @@ import { requireAdmin, requireSuperAdmin } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { auditLogs, user } from "@/lib/db/schema";
 import { ok, serverError } from "@/lib/http";
+import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+
+const LEGACY_PATIENT_KEYS = ["patientName", "dateOfBirth", "fileNumber"];
+
+// Older case_file_* rows still hold the full case file; hide patient fields
+// when reading so admins never see them. The stored rows are not modified.
+function redactPatientData(action: string, metadataJson: string | null) {
+  if (!metadataJson || !action.startsWith("case_file_")) return metadataJson;
+  try {
+    const parsed = JSON.parse(metadataJson);
+    if (parsed && typeof parsed === "object") {
+      for (const key of LEGACY_PATIENT_KEYS) delete parsed[key];
+    }
+    return JSON.stringify(parsed);
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(request: Request) {
   const access = await requireAdmin(request.headers);
@@ -43,7 +61,12 @@ export async function GET(request: Request) {
       .orderBy(desc(auditLogs.createdAt))
       .limit(500);
 
-    return ok({ items });
+    return ok({
+      items: items.map((item) => ({
+        ...item,
+        metadataJson: redactPatientData(item.action, item.metadataJson),
+      })),
+    });
   } catch (error) {
     return serverError(error);
   }
@@ -54,7 +77,15 @@ export async function DELETE(request: Request) {
   if (access.response) return access.response;
 
   try {
-    await db.delete(auditLogs);
+    const cleared = await db.delete(auditLogs).returning({ id: auditLogs.id });
+    await logAuditEvent({
+      actorUserId: access.user!.id,
+      action: "audit_logs_cleared",
+      resourceType: "audit_log",
+      severity: "critical",
+      metadata: { deletedCount: cleared.length },
+      ...(await getRequestAuditContext()),
+    });
     return ok({ success: true });
   } catch (error) {
     return serverError(error);

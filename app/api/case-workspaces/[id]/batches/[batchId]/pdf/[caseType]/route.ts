@@ -1,4 +1,5 @@
 import { requireCaseWorkspaceReadAccess } from "@/lib/auth/case-workspace-guards";
+import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
 import { getCaseWorkspaceById } from "@/lib/case-workspaces";
 import { getPvsSubmissionBatchDetail } from "@/lib/services/pvs-submission-service";
 import { renderPvsSubmissionPdf } from "@/lib/services/pdf/render-pvs-submission-pdf";
@@ -51,8 +52,18 @@ export async function GET(
       ],
     });
 
+    await logAuditEvent({
+      actorUserId: access.user!.id,
+      action: "case_batch_pdf_exported",
+      resourceType: "pvs_submission_batch",
+      resourceId: batchId,
+      metadata: { caseType, caseFileCount: caseFiles.length },
+      ...(await getRequestAuditContext()),
+    });
+
     return new Response(new Uint8Array(buffer), {
       headers: {
+        "Cache-Control": "no-store",
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="PVS_${caseType}_${detail.batch.submittedOn}.pdf"`,
       },

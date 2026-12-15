@@ -58,7 +58,7 @@ export async function POST(
       action: "case_file_created",
       resourceType: "case_file",
       resourceId: caseFile.id,
-      metadata: caseFile,
+      metadata: { workspaceId: id, caseType: caseFile.caseType },
       ...(await getRequestAuditContext()),
     });
 
