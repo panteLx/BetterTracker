@@ -36,14 +36,25 @@ export async function GET(
 
     const data = await listCaseFiles(id, filters, access.workspaceAccess!.permission);
 
-    // Never log the search text itself; it is typically a patient name.
+    // Never log the search text itself (typically a patient name); the opaque ids of
+    // the returned case files identify what was disclosed.
     if (filters.q) {
+      const ids = data.items.map((item) => item.id);
       await logReadAuditEvent({
         actorUserId: access.user!.id,
         action: "case_file_searched",
         resourceType: "case_workspace",
         resourceId: id,
+        metadata: { workspaceId: id, caseFileIds: ids },
         windowMs: 60_000,
+        mergeMetadata: (existing, incoming) => {
+          const prev = (existing as { caseFileIds?: string[] } | null)?.caseFileIds ?? [];
+          const next = (incoming as { caseFileIds: string[] }).caseFileIds;
+          return {
+            workspaceId: id,
+            caseFileIds: [...new Set([...prev, ...next])].slice(0, 500),
+          };
+        },
         ...(await getRequestAuditContext()),
       });
     }

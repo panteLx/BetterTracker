@@ -36,11 +36,16 @@ export async function logAuditEvent(input: LogInput) {
  * Metadata must never contain patient data or search text.
  */
 export async function logReadAuditEvent(
-  input: LogInput & { actorUserId: string; windowMs?: number }
+  input: LogInput & {
+    actorUserId: string;
+    windowMs?: number;
+    /** Combines the stored metadata of a recent duplicate with the new one instead of dropping it. */
+    mergeMetadata?: (existing: unknown, incoming: unknown) => unknown;
+  }
 ) {
   const cutoff = new Date(Date.now() - (input.windowMs ?? 5 * 60_000));
   const recent = await db
-    .select({ id: auditLogs.id })
+    .select({ id: auditLogs.id, metadataJson: auditLogs.metadataJson })
     .from(auditLogs)
     .where(
       and(
@@ -53,7 +58,19 @@ export async function logReadAuditEvent(
       )
     )
     .limit(1);
-  if (recent.length > 0) return;
+  if (recent.length > 0) {
+    if (input.mergeMetadata) {
+      let existing: unknown = null;
+      try {
+        existing = recent[0].metadataJson ? JSON.parse(recent[0].metadataJson) : null;
+      } catch {}
+      await db
+        .update(auditLogs)
+        .set({ metadataJson: JSON.stringify(input.mergeMetadata(existing, input.metadata)) })
+        .where(eq(auditLogs.id, recent[0].id));
+    }
+    return;
+  }
   await logAuditEvent(input);
 }
 

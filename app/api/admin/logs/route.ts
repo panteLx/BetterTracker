@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, like, lte } from "drizzle-orm";
+import { and, desc, eq, gte, like, lte, or } from "drizzle-orm";
 import { requireAdmin, requireSuperAdmin } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { auditLogs, user } from "@/lib/db/schema";
@@ -33,6 +33,7 @@ export async function GET(request: Request) {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
     const actor = searchParams.get("actor");
+    const resource = searchParams.get("resource")?.trim();
 
     const filters = [];
     if (action) filters.push(like(auditLogs.action, `%${action}%`));
@@ -40,6 +41,15 @@ export async function GET(request: Request) {
     if (from) filters.push(gte(auditLogs.createdAt, new Date(from)));
     if (to) filters.push(lte(auditLogs.createdAt, new Date(`${to}T23:59:59`)));
     if (actor) filters.push(like(user.email, `%${actor}%`));
+    // Matches the resource itself or an id listed in metadata (e.g. case files returned by a search).
+    if (resource) {
+      filters.push(
+        or(
+          eq(auditLogs.resourceId, resource),
+          like(auditLogs.metadataJson, `%"${resource.replace(/[%_"\\]/g, "")}"%`)
+        )!
+      );
+    }
 
     const items = await db
       .select({
