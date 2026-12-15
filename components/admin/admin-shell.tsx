@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AuthSecurityBanner } from "@/components/admin/auth-security-banner";
 
 /**
  * Two-column frame for every admin page: navigation parked on the left so it
@@ -11,7 +12,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <AdminNav />
       </aside>
-      <div className="min-w-0 space-y-6">{children}</div>
+      <div className="min-w-0 space-y-6">
+        <AuthSecurityBanner />
+        {children}
+      </div>
     </div>
   );
 }

@@ -3,13 +3,13 @@
 import { FormEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
 import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 
-const MIN_PASSWORD_LENGTH = 8;
 
 export function ChangePasswordCard({ hasPassword }: { hasPassword: boolean }) {
   const t = useTranslations("Profile.security");

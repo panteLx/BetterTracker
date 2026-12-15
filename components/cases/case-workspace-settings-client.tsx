@@ -40,6 +40,7 @@ type CaseWorkspaceMember = {
   permission: "owner" | "admin" | "write" | "read";
   userName: string;
   userEmail: string;
+  userRole: "user" | "admin" | "superadmin";
 };
 
 type CaseWorkspaceMemberCandidate = {
@@ -400,28 +401,33 @@ export function CaseWorkspaceSettingsClient({ workspaceId }: { workspaceId: stri
                   title={member.userName}
                   subtitle={member.userEmail}
                   trailing={
-                    member.permission === "owner" ? (
-                      <Badge variant="outline">{t("members.owner")}</Badge>
-                    ) : (
-                      <Select
-                        value={member.permission}
-                        onValueChange={(value) =>
-                          updateMemberMutation.mutate({
-                            memberId: member.id,
-                            permission: value as "admin" | "write" | "read",
-                          })
-                        }
-                      >
-                        <SelectTrigger className="h-8 w-28 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="read">{t("members.permissionRead")}</SelectItem>
-                          <SelectItem value="write">{t("members.permissionWrite")}</SelectItem>
-                          <SelectItem value="admin">{t("members.permissionAdmin")}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    )
+                    <div className="flex items-center gap-2">
+                      {member.userRole !== "user" ? (
+                        <Badge variant="secondary">{t("members.platformAdmin")}</Badge>
+                      ) : null}
+                      {member.permission === "owner" ? (
+                        <Badge variant="outline">{t("members.owner")}</Badge>
+                      ) : (
+                        <Select
+                          value={member.permission}
+                          onValueChange={(value) =>
+                            updateMemberMutation.mutate({
+                              memberId: member.id,
+                              permission: value as "admin" | "write" | "read",
+                            })
+                          }
+                        >
+                          <SelectTrigger className="h-8 w-28 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="read">{t("members.permissionRead")}</SelectItem>
+                            <SelectItem value="write">{t("members.permissionWrite")}</SelectItem>
+                            <SelectItem value="admin">{t("members.permissionAdmin")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
                   }
                   actions={
                     member.permission !== "owner" ? (

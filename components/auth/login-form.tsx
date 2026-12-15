@@ -14,11 +14,13 @@ import { toast } from "sonner";
 type LoginFormProps = {
   oidcEnabled?: boolean;
   oidcProviderName?: string;
+  passwordEnabled?: boolean;
 };
 
 export function LoginForm({
   oidcEnabled = false,
   oidcProviderName,
+  passwordEnabled = true,
 }: LoginFormProps) {
   const t = useTranslations("Auth");
   const router = useRouter();
@@ -39,7 +41,7 @@ export function LoginForm({
       router.refresh();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : t("login.form.errorToast")
+        error instanceof Error ? error.message : t("login.form.errorToast"),
       );
     } finally {
       setIsLoading(false);
@@ -50,45 +52,51 @@ export function LoginForm({
     <Card className="w-full">
       <CardContent>
         {oidcEnabled ? (
-          <div className="mb-6 space-y-4">
+          <div className={passwordEnabled ? "mb-6 space-y-4" : undefined}>
             <OidcButton mode="login" providerName={oidcProviderName} />
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
+            {passwordEnabled ? (
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">
+                    {t("login.form.orDivider")}
+                  </span>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  {t("login.form.orDivider")}
-                </span>
-              </div>
-            </div>
+            ) : null}
           </div>
         ) : null}
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">{t("login.form.emailLabel")}</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">{t("login.form.passwordLabel")}</Label>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </div>
-          <Button className="w-full" disabled={isLoading}>
-            {isLoading ? t("login.form.submitLoading") : t("login.form.submit")}
-          </Button>
-        </form>
+        {passwordEnabled ? (
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">{t("login.form.emailLabel")}</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">{t("login.form.passwordLabel")}</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </div>
+            <Button className="w-full" disabled={isLoading}>
+              {isLoading
+                ? t("login.form.submitLoading")
+                : t("login.form.submit")}
+            </Button>
+          </form>
+        ) : null}
       </CardContent>
     </Card>
   );

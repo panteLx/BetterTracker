@@ -24,7 +24,7 @@ import { slugify, toDateInputValue } from "../lib/utils";
 
 const SEED_TAG = "[seed-demo-v2]";
 /** Override with `SEED_PASSWORD=… npm run seed` for a non-public credential. */
-const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || "demo12345";
+const DEFAULT_PASSWORD = process.env.SEED_PASSWORD || "demo-password-12345";
 const TRANSACTION_BATCH_SIZE = 200;
 
 /** File-number prefix that marks a case file as seed-generated, and doubles

@@ -6,6 +6,7 @@ import { LanguageCard } from "@/components/profile/language-card";
 import { AccountDetailsCard } from "@/components/profile/account-details-card";
 import { ChangePasswordCard } from "@/components/profile/change-password-card";
 import { ensureBootstrapForUser } from "@/lib/bootstrap";
+import { passwordAuthEnabled } from "@/lib/auth/password-auth";
 import { env } from "@/lib/env";
 import {
   requireUser,
@@ -41,10 +42,11 @@ export default async function ProfilePage() {
           initialEmail={userRecord?.email ?? ""}
           role={userRecord?.role ?? null}
           banned={userRecord?.banned ?? false}
-          hasPassword={hasPassword}
         />
 
-        <ChangePasswordCard hasPassword={hasPassword} />
+        {passwordAuthEnabled ? (
+          <ChangePasswordCard hasPassword={hasPassword} />
+        ) : null}
 
         <SectionCard
           title={t("sessions.title")}

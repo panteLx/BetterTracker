@@ -234,7 +234,7 @@
       "submit": "Reset password",
       "cancel": "Cancel",
       "mismatch": "Passwords do not match",
-      "tooShort": "Password must be at least 8 characters"
+      "tooShort": "Password must be at least 12 characters"
     },
     "deleteConfirm": "Really delete user \"{name}\" ({email})?\n\nAll transactions, schedules, and tracker memberships belonging to this user will be permanently deleted.",
     "toasts": {
@@ -252,5 +252,15 @@
     "title": "Admin error",
     "defaultMessage": "An error occurred in the admin area.",
     "retry": "Try again"
+  },
+  "authWarning": {
+    "noOidc": {
+      "title": "Admin accounts are protected by a password only",
+      "description": "No OpenID Connect provider is configured. Admins can open every case workspace, so a weak or stolen admin password exposes all patient data. Set up OIDC with passkeys (for example Pocket ID) and disable password sign-in with AUTH_PASSWORD_ENABLED=false."
+    },
+    "passwordStillEnabled": {
+      "title": "Password sign-in is still enabled",
+      "description": "OIDC is configured, but accounts can still sign in with a password. Set AUTH_PASSWORD_ENABLED=false once everyone uses OIDC, so a weak password cannot bypass it."
+    }
   }
 }
