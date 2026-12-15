@@ -55,25 +55,33 @@ function ValueCell({
   text,
   aria,
   mono = false,
+  href,
 }: {
   label: string;
   text: string | null;
   aria: string;
   mono?: boolean;
+  href?: string;
 }) {
   return (
     // Empty values are dropped on phones to keep rows short, but keep their column on desktop.
     <div className={cn("min-w-0 items-center gap-2", text ? "flex" : "hidden lg:flex")}>
       <span className="w-16 shrink-0 text-xs text-muted-foreground lg:hidden">{label}</span>
-      <span
-        className={cn(
-          "min-w-0 break-all text-sm select-text",
-          mono && "font-mono tabular-nums",
-          !text && "text-muted-foreground"
-        )}
-      >
-        {text ?? "–"}
-      </span>
+      {text && href ? (
+        <a href={href} className="min-w-0 break-all text-sm underline-offset-2 hover:text-primary hover:underline">
+          {text}
+        </a>
+      ) : (
+        <span
+          className={cn(
+            "min-w-0 break-all text-sm select-text",
+            mono && "font-mono tabular-nums",
+            !text && "text-muted-foreground"
+          )}
+        >
+          {text ?? "–"}
+        </span>
+      )}
       {text ? <CopyButton text={text} aria={aria} /> : null}
     </div>
   );
@@ -173,6 +181,7 @@ export function DoctorsClient() {
                   <ValueCell
                     label={t("email")}
                     text={doctor.email}
+                    href={doctor.email ? `mailto:${doctor.email}` : undefined}
                     aria={t("copyEmailAria", { name: doctor.name })}
                   />
                 </div>
