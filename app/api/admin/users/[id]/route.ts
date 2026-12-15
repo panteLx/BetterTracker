@@ -1,10 +1,19 @@
-import { eq } from "drizzle-orm";
+import { requireFreshSession } from "@/lib/auth/fresh-session";
+import { and, eq, ne } from "drizzle-orm";
+import { z } from "zod";
 import { requireAdmin, requireSuperAdmin } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
-import { badRequest, forbidden, notFound, ok, serverError } from "@/lib/http";
+import { badRequest, conflict, forbidden, notFound, ok, serverError } from "@/lib/http";
 import { parseRequestJson } from "@/lib/http";
 import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email())
+  .pipe(z.string().max(320));
 
 export async function PATCH(
   request: Request,
@@ -31,15 +40,37 @@ export async function PATCH(
       return badRequest("Only superadmins can change roles");
     }
 
+    if (body.role && body.role !== existing.role) {
+      const fresh = await requireFreshSession(request.headers);
+      if (fresh) return fresh;
+    }
+
     if (existing.role !== "user" && access.user!.role !== "superadmin") {
       return badRequest("Admins can only edit regular users");
+    }
+
+    let email = existing.email;
+    if (body.email !== undefined) {
+      const parsed = emailSchema.safeParse(body.email);
+      if (!parsed.success) return badRequest("Invalid email address");
+      email = parsed.data;
+    }
+    const emailChanged = email !== existing.email;
+
+    if (emailChanged) {
+      const taken = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(and(eq(user.email, email), ne(user.id, id)))
+        .limit(1);
+      if (taken[0]) return conflict("Email is already in use");
     }
 
     const [updated] = await db
       .update(user)
       .set({
         name: body.name?.trim() ?? existing.name,
-        email: body.email?.trim() ?? existing.email,
+        email,
         role: body.role ?? existing.role,
         canAccessTrackers: body.canAccessTrackers ?? existing.canAccessTrackers,
         canAccessCases: body.canAccessCases ?? existing.canAccessCases,
@@ -53,7 +84,10 @@ export async function PATCH(
       action: "admin_user_updated",
       resourceType: "user",
       resourceId: id,
-      metadata: body,
+      severity: emailChanged ? "warning" : "info",
+      metadata: emailChanged
+        ? { ...body, email, previousEmail: existing.email }
+        : body,
       ...(await getRequestAuditContext()),
     });
 
@@ -70,6 +104,8 @@ export async function DELETE(
   const { id } = await context.params;
   const access = await requireSuperAdmin(request.headers);
   if (access.response) return access.response;
+  const fresh = await requireFreshSession(request.headers);
+  if (fresh) return fresh;
 
   if (access.user!.id === id) {
     return forbidden("Cannot delete your own account");

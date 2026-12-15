@@ -6,6 +6,7 @@ import { AuthRedirectAlert } from "@/components/auth/auth-redirect-alert";
 import { RegisterForm } from "@/components/auth/register-form";
 import { SiteMessageBanner } from "@/components/site-message-banner";
 import { oidcDisplayName, oidcEnabled } from "@/lib/auth/oidc";
+import { passwordAuthEnabled } from "@/lib/auth/password-auth";
 import {
   getLoginMessage,
   getRegistrationEnabled,
@@ -98,6 +99,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           {registrationEnabled ? (
             <RegisterForm
               oidcEnabled={oidcEnabled}
+              passwordEnabled={passwordAuthEnabled}
               oidcProviderName={oidcDisplayName}
             />
           ) : (

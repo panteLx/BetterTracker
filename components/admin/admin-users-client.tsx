@@ -26,6 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-policy";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -40,7 +41,6 @@ type AdminUser = {
   canAccessCases: boolean;
 };
 
-const MIN_PASSWORD_LENGTH = 8;
 
 export function AdminUsersClient({ currentRole, currentUserId }: { currentRole: string; currentUserId: string }) {
   const t = useTranslations("Admin.users");

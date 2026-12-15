@@ -121,6 +121,8 @@ export const env = {
     ...defaultTrustedOrigins,
     ...parseCsv(process.env.BETTER_AUTH_TRUSTED_ORIGINS),
   ]),
+  /** Set to "false" to allow sign-in through OIDC only (needs OIDC configured). */
+  authPasswordEnabled: process.env.AUTH_PASSWORD_ENABLED !== "false",
   oidcDisplayName: process.env.OIDC_DISPLAY_NAME || "OpenID Connect",
   oidcDiscoveryUrl: process.env.OIDC_DISCOVERY_URL || "",
   oidcClientId: process.env.OIDC_CLIENT_ID || "",

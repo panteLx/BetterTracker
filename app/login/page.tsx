@@ -6,6 +6,7 @@ import { AuthRedirectAlert } from "@/components/auth/auth-redirect-alert";
 import { LoginForm } from "@/components/auth/login-form";
 import { SiteMessageBanner } from "@/components/site-message-banner";
 import { oidcDisplayName, oidcEnabled } from "@/lib/auth/oidc";
+import { passwordAuthEnabled } from "@/lib/auth/password-auth";
 import {
   getLoginMessage,
   getRegistrationEnabled,
@@ -103,6 +104,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
           <LoginForm
             oidcEnabled={oidcEnabled}
+            passwordEnabled={passwordAuthEnabled}
             oidcProviderName={oidcDisplayName}
           />
 

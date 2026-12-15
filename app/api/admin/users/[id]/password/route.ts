@@ -1,14 +1,17 @@
+import { requireFreshSession } from "@/lib/auth/fresh-session";
 import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/auth/guards";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/auth/password-policy";
 import { hasCredentialAccount, revokeUserSessions } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/schema";
 import { badRequest, notFound, ok, parseRequestJson, serverError } from "@/lib/http";
 import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
 
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_LENGTH = 128;
 
 export async function POST(
   request: Request,
@@ -17,6 +20,8 @@ export async function POST(
   const { id } = await context.params;
   const access = await requireAdmin(request.headers);
   if (access.response) return access.response;
+  const fresh = await requireFreshSession(request.headers);
+  if (fresh) return fresh;
 
   try {
     const body = await parseRequestJson<{ newPassword?: string }>(request);

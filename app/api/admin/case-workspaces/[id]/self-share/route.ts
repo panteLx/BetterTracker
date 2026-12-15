@@ -1,3 +1,4 @@
+import { requireFreshSession } from "@/lib/auth/fresh-session";
 import { eq } from "drizzle-orm";
 import { getTranslations } from "next-intl/server";
 import { getCaseWorkspaceMemberByUser } from "@/lib/auth/case-workspace-access";
@@ -14,6 +15,8 @@ export async function POST(
   const { id } = await context.params;
   const access = await requireAdmin(request.headers);
   if (access.response) return access.response;
+  const fresh = await requireFreshSession(request.headers);
+  if (fresh) return fresh;
 
   const t = await getTranslations("Errors");
 
@@ -57,6 +60,7 @@ export async function POST(
       action: "case_workspace_self_shared_by_admin",
       resourceType: "case_workspace_member",
       resourceId: item.id,
+      severity: "warning",
       metadata: {
         workspaceId: id,
         userId: access.user!.id,

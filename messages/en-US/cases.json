@@ -262,6 +262,7 @@
       "permissionRead": "Read",
       "permissionWrite": "Write",
       "permissionAdmin": "Admin",
+      "platformAdmin": "Platform admin",
       "remove": "Remove"
     },
     "confirm": {

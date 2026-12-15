@@ -8,6 +8,12 @@ import { ac, roles } from "@/lib/auth/access-control";
 import { env } from "@/lib/env";
 import { handleFirstUserPromotion } from "@/lib/auth/first-user";
 import { oidcConfig } from "@/lib/auth/oidc";
+import { SESSION_FRESH_AGE_SECONDS } from "@/lib/auth/session-policy";
+import { passwordAuthEnabled } from "@/lib/auth/password-auth";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@/lib/auth/password-policy";
 import { getRegistrationEnabled } from "@/lib/services/admin-settings-service";
 import { getAuditContextFromHeaders, logAuditEvent } from "@/lib/audit-log";
 
@@ -84,17 +90,33 @@ export const auth = betterAuth({
     },
   }),
   emailAndPassword: {
-    enabled: true,
+    enabled: passwordAuthEnabled,
     disableSignUp: false,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
+  },
+  // Deleting an account is destructive, so it needs a recent sign-in.
+  session: {
+    freshAge: SESSION_FRESH_AGE_SECONDS,
   },
   plugins: oidcPlugin ? [oidcPlugin, adminPlugin] : [adminPlugin],
   user: {
+    // Off: addresses are never verified (no mail delivery), and the profile
+    // route enforces the same rule for the UI's own email change.
     changeEmail: {
-      enabled: true,
-      updateEmailWithoutVerification: true,
+      enabled: false,
     },
     deleteUser: {
       enabled: true,
+      beforeDelete: async (deletingUser) => {
+        await logAuditEvent({
+          actorUserId: deletingUser.id,
+          action: "user_self_deleted",
+          resourceType: "user",
+          resourceId: deletingUser.id,
+          severity: "warning",
+        });
+      },
     },
     additionalFields: {
       canAccessTrackers: {
