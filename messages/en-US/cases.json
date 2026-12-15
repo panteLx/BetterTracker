@@ -7,7 +7,8 @@
     "pathology": "Pathology",
     "lookup": "Lookup",
     "settings": "Settings",
-    "newCaseFileAria": "Add new case file"
+    "newCaseFileAria": "Add new case file",
+    "doctors": "Doctors"
   },
   "workspaceList": {
     "title": "Cases",
@@ -601,5 +602,40 @@
       "confirm": "Delete permanently",
       "cancel": "Cancel"
     }
+  },
+  "doctors": {
+    "title": "Doctors",
+    "description": "Look up phone, fax and email",
+    "add": "Doctor",
+    "searchPlaceholder": "Search name, number or email",
+    "name": "Name",
+    "phone": "Phone",
+    "fax": "Fax",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyAria": "Copy {label} number of {name}",
+    "editAria": "Edit {name}",
+    "empty": {
+      "title": "No doctors yet",
+      "description": "Add the first entry with “Doctor”."
+    },
+    "noMatch": "No matching doctors",
+    "loadFailed": "Could not load doctors",
+    "createTitle": "New doctor",
+    "editTitle": "Edit doctor",
+    "formDescription": "Phone, fax and email are optional.",
+    "save": "Save",
+    "delete": "Delete",
+    "confirmDelete": "Really delete this doctor?",
+    "toast": {
+      "saved": "Saved",
+      "deleted": "Deleted",
+      "saveFailed": "Saving failed",
+      "deleteFailed": "Deleting failed",
+      "nameRequired": "Please enter a name",
+      "copyFailed": "Copying is not available. Please select the number and copy it."
+    },
+    "email": "Email",
+    "copyEmailAria": "Copy email address of {name}"
   }
 }

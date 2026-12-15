@@ -7,7 +7,8 @@
     "pathology": "Pathologie",
     "lookup": "Nachschlagen",
     "settings": "Einstellungen",
-    "newCaseFileAria": "Neue Akte hinzufügen"
+    "newCaseFileAria": "Neue Akte hinzufügen",
+    "doctors": "Ärzte"
   },
   "workspaceList": {
     "title": "Akten",
@@ -601,5 +602,40 @@
       "confirm": "Endgültig löschen",
       "cancel": "Abbrechen"
     }
+  },
+  "doctors": {
+    "title": "Ärzte",
+    "description": "Telefon, Fax und E-Mail nachschlagen",
+    "add": "Arzt",
+    "searchPlaceholder": "Suchen: Name, Nummer oder E-Mail",
+    "name": "Name",
+    "phone": "Telefon",
+    "fax": "Fax",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyAria": "{label}nummer von {name} kopieren",
+    "editAria": "{name} bearbeiten",
+    "empty": {
+      "title": "Noch keine Ärzte",
+      "description": "Lege den ersten Eintrag über „Arzt“ an."
+    },
+    "noMatch": "Keine passenden Ärzte",
+    "loadFailed": "Ärzte konnten nicht geladen werden",
+    "createTitle": "Neuer Arzt",
+    "editTitle": "Arzt bearbeiten",
+    "formDescription": "Telefon, Fax und E-Mail sind optional.",
+    "save": "Speichern",
+    "delete": "Löschen",
+    "confirmDelete": "Diesen Arzt wirklich löschen?",
+    "toast": {
+      "saved": "Gespeichert",
+      "deleted": "Gelöscht",
+      "saveFailed": "Speichern fehlgeschlagen",
+      "deleteFailed": "Löschen fehlgeschlagen",
+      "nameRequired": "Bitte einen Namen eingeben",
+      "copyFailed": "Kopieren nicht möglich. Bitte die Nummer markieren und kopieren."
+    },
+    "email": "E-Mail",
+    "copyEmailAria": "E-Mail-Adresse von {name} kopieren"
   }
 }
