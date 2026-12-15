@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionCard } from "@/components/ui/section-card";
 import { DoctorSheet } from "@/components/cases/doctor-sheet";
 import { fetchJson } from "@/lib/client-fetch";
+import { cn } from "@/lib/utils";
 import { matchesDoctor } from "@/lib/doctor-search";
 import { formatPhone } from "@/lib/format-phone";
 import type { Doctor } from "@/lib/services/doctor-service";
@@ -36,6 +37,7 @@ function CopyButton({ text, aria }: { text: string; aria: string }) {
       type="button"
       variant="ghost"
       size="icon-sm"
+      className="size-7 shrink-0 text-muted-foreground"
       onClick={copy}
       aria-label={aria}
       title={copied ? t("copied") : t("copy")}
@@ -45,15 +47,34 @@ function CopyButton({ text, aria }: { text: string; aria: string }) {
   );
 }
 
-function NumberCell({ label, value, name }: { label: string; value: string | null; name: string }) {
-  const t = useTranslations("Cases.doctors");
-  const shown = value ? formatPhone(value) : null;
+// Shared by header and rows so the columns line up; below lg each row is a stacked card.
+const ROW_COLUMNS = "lg:grid-cols-[minmax(0,1.2fr)_13rem_13rem_minmax(0,1fr)_2rem]";
 
+function ValueCell({
+  label,
+  text,
+  aria,
+  mono = false,
+}: {
+  label: string;
+  text: string | null;
+  aria: string;
+  mono?: boolean;
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="w-14 shrink-0 text-xs text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-all font-mono text-sm tabular-nums select-text">{shown ?? "–"}</span>
-      {shown ? <CopyButton text={shown} aria={t("copyAria", { label, name })} /> : null}
+    // Empty values are dropped on phones to keep rows short, but keep their column on desktop.
+    <div className={cn("min-w-0 items-center gap-2", text ? "flex" : "hidden lg:flex")}>
+      <span className="w-16 shrink-0 text-xs text-muted-foreground lg:hidden">{label}</span>
+      <span
+        className={cn(
+          "min-w-0 break-all text-sm select-text",
+          mono && "font-mono tabular-nums",
+          !text && "text-muted-foreground"
+        )}
+      >
+        {text ?? "–"}
+      </span>
+      {text ? <CopyButton text={text} aria={aria} /> : null}
     </div>
   );
 }
@@ -106,37 +127,55 @@ export function DoctorsClient() {
       ) : visible.length === 0 ? (
         <EmptyState icon={Search} title={t("noMatch")} />
       ) : (
-        <SectionCard>
+        <SectionCard noPadding>
+          <div
+            aria-hidden
+            className={cn(
+              "hidden gap-x-4 border-b border-border px-6 pb-2 text-xs font-medium text-muted-foreground lg:grid",
+              ROW_COLUMNS
+            )}
+          >
+            <span>{t("name")}</span>
+            <span>{t("phone")}</span>
+            <span>{t("fax")}</span>
+            <span>{t("email")}</span>
+          </div>
           <ul className="divide-y divide-border">
             {visible.map((doctor) => (
               <li
                 key={doctor.id}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 lg:grid-cols-[minmax(0,1fr)_17rem_17rem_auto]"
+                className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-6 py-3", ROW_COLUMNS)}
               >
-                <div className="min-w-0">
-                  <span className="break-words font-medium">{doctor.name}</span>
-                  {doctor.email ? (
-                    <div className="flex min-w-0 items-center gap-1">
-                      <span className="min-w-0 break-all text-sm text-muted-foreground select-text">{doctor.email}</span>
-                      <CopyButton text={doctor.email} aria={t("copyEmailAria", { name: doctor.name })} />
-                    </div>
-                  ) : null}
-                </div>
-                <div className="order-last col-span-2 lg:order-none lg:col-span-1">
-                  <NumberCell label={t("phone")} value={doctor.phone} name={doctor.name} />
-                </div>
-                <div className="order-last col-span-2 lg:order-none lg:col-span-1">
-                  <NumberCell label={t("fax")} value={doctor.fax} name={doctor.name} />
-                </div>
+                <span className="min-w-0 break-words font-medium">{doctor.name}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
+                  className="lg:order-last"
                   onClick={() => openSheet(doctor)}
                   aria-label={t("editAria", { name: doctor.name })}
                 >
                   <Pencil className="h-4 w-4" />
                 </Button>
+                <div className="col-span-2 flex flex-col gap-1 lg:contents">
+                  <ValueCell
+                    label={t("phone")}
+                    text={doctor.phone ? formatPhone(doctor.phone) : null}
+                    aria={t("copyAria", { label: t("phone"), name: doctor.name })}
+                    mono
+                  />
+                  <ValueCell
+                    label={t("fax")}
+                    text={doctor.fax ? formatPhone(doctor.fax) : null}
+                    aria={t("copyAria", { label: t("fax"), name: doctor.name })}
+                    mono
+                  />
+                  <ValueCell
+                    label={t("email")}
+                    text={doctor.email}
+                    aria={t("copyEmailAria", { name: doctor.name })}
+                  />
+                </div>
               </li>
             ))}
           </ul>
