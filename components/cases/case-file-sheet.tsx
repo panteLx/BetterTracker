@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -46,6 +46,15 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
   const queryClient = useQueryClient();
   const isEdit = Boolean(caseFile);
   const isArchived = Boolean(caseFile?.isArchived);
+  const viewedCaseFileId = open ? caseFile?.id : undefined;
+
+  // Records the read access server-side (deduplicated there); failures are irrelevant to the UI.
+  useEffect(() => {
+    if (!viewedCaseFileId) return;
+    void fetch(`/api/case-workspaces/${workspaceId}/case-files/${viewedCaseFileId}/view`, {
+      method: "POST",
+    }).catch(() => {});
+  }, [workspaceId, viewedCaseFileId]);
   const readOnly = isEdit && (!caseFile?.canEdit || isArchived);
 
   function reportSaveError(error: unknown) {

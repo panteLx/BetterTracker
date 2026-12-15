@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CasesPageContainer } from "@/components/layout/cases-page-container";
 import { PathologyListClient } from "@/components/cases/pathology-list-client";
+import { getRequestAuditContext, logReadAuditEvent } from "@/lib/audit-log";
 import { requireCaseModuleUser } from "@/lib/auth/session";
 import {
   getCaseWorkspaceAccessForUser,
@@ -29,6 +30,15 @@ export default async function CaseWorkspacePathologyListPage({
     throw error;
   });
   if (!list) notFound();
+
+  await logReadAuditEvent({
+    actorUserId: user.id,
+    action: "pathology_list_viewed",
+    resourceType: "pathology_list",
+    resourceId: listId,
+    metadata: { workspaceId },
+    ...(await getRequestAuditContext()),
+  });
 
   const queryClient = makeQueryClient();
   queryClient.setQueryData(["pathology-list", workspaceId, listId], { item: list });

@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { auditLogs } from "@/lib/db/schema";
 import { resolveClientIp } from "@/lib/client-ip";
@@ -27,6 +28,33 @@ export async function logAuditEvent(input: LogInput) {
     userAgent: input.userAgent ?? null,
     isUserVisible: input.isUserVisible ?? false,
   });
+}
+
+/**
+ * Logs a read access, skipping it if the same actor already read the same
+ * resource within `windowMs` (refetches, keystroke searches, SSR + API).
+ * Metadata must never contain patient data or search text.
+ */
+export async function logReadAuditEvent(
+  input: LogInput & { actorUserId: string; windowMs?: number }
+) {
+  const cutoff = new Date(Date.now() - (input.windowMs ?? 5 * 60_000));
+  const recent = await db
+    .select({ id: auditLogs.id })
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.actorUserId, input.actorUserId),
+        eq(auditLogs.action, input.action),
+        input.resourceId
+          ? eq(auditLogs.resourceId, input.resourceId)
+          : isNull(auditLogs.resourceId),
+        gte(auditLogs.createdAt, cutoff)
+      )
+    )
+    .limit(1);
+  if (recent.length > 0) return;
+  await logAuditEvent(input);
 }
 
 export async function getRequestAuditContext() {

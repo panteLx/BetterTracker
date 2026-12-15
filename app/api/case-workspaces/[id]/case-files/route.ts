@@ -2,7 +2,7 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import {
   createCaseFile,
   listCaseFiles,
@@ -35,6 +35,19 @@ export async function GET(
     };
 
     const data = await listCaseFiles(id, filters, access.workspaceAccess!.permission);
+
+    // Never log the search text itself; it is typically a patient name.
+    if (filters.q) {
+      await logReadAuditEvent({
+        actorUserId: access.user!.id,
+        action: "case_file_searched",
+        resourceType: "case_workspace",
+        resourceId: id,
+        windowMs: 60_000,
+        ...(await getRequestAuditContext()),
+      });
+    }
+
     return ok(data);
   } catch (error) {
     return mapServiceError(error);

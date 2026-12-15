@@ -2,7 +2,7 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import { listInvoices, uploadInvoice } from "@/lib/services/case-invoice-service";
 import { invoiceUploadFieldsSchema } from "@/lib/validators/case-invoice";
 import { badRequest, created, mapServiceError, ok } from "@/lib/http";
@@ -16,7 +16,15 @@ export async function GET(
   if (access.response) return access.response;
 
   try {
-    return ok({ items: await listInvoices(id) });
+    const items = await listInvoices(id);
+    await logReadAuditEvent({
+      actorUserId: access.user!.id,
+      action: "case_invoices_listed",
+      resourceType: "case_workspace",
+      resourceId: id,
+      ...(await getRequestAuditContext()),
+    });
+    return ok({ items });
   } catch (error) {
     return mapServiceError(error);
   }

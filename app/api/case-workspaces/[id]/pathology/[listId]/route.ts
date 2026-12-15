@@ -2,7 +2,7 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import {
   deletePathologyList,
   getPathologyList,
@@ -19,7 +19,16 @@ export async function GET(request: Request, context: Context) {
   if (access.response) return access.response;
 
   try {
-    return ok({ item: await getPathologyList(id, listId) });
+    const item = await getPathologyList(id, listId);
+    await logReadAuditEvent({
+      actorUserId: access.user!.id,
+      action: "pathology_list_viewed",
+      resourceType: "pathology_list",
+      resourceId: listId,
+      metadata: { workspaceId: id },
+      ...(await getRequestAuditContext()),
+    });
+    return ok({ item });
   } catch (error) {
     return mapServiceError(error);
   }
