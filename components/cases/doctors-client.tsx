@@ -16,14 +16,14 @@ import { matchesDoctor } from "@/lib/doctor-search";
 import { formatPhone } from "@/lib/format-phone";
 import type { Doctor } from "@/lib/services/doctor-service";
 
-function NumberCell({ label, value, name }: { label: string; value: string | null; name: string }) {
+function CopyButton({ text, aria }: { text: string; aria: string }) {
   const t = useTranslations("Cases.doctors");
   const [copied, setCopied] = useState(false);
 
   async function copy() {
     try {
       // navigator.clipboard is undefined over plain HTTP; this then throws.
-      await navigator.clipboard.writeText(formatPhone(value!));
+      await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -32,21 +32,28 @@ function NumberCell({ label, value, name }: { label: string; value: string | nul
   }
 
   return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-sm"
+      onClick={copy}
+      aria-label={aria}
+      title={copied ? t("copied") : t("copy")}
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+    </Button>
+  );
+}
+
+function NumberCell({ label, value, name }: { label: string; value: string | null; name: string }) {
+  const t = useTranslations("Cases.doctors");
+  const shown = value ? formatPhone(value) : null;
+
+  return (
     <div className="flex min-w-0 items-center gap-2">
       <span className="w-14 shrink-0 text-xs text-muted-foreground">{label}</span>
-      <span className="min-w-0 break-all font-mono text-sm tabular-nums select-text">{value ? formatPhone(value) : "–"}</span>
-      {value ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={copy}
-          aria-label={t("copyAria", { label, name })}
-          title={copied ? t("copied") : t("copy")}
-        >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-        </Button>
-      ) : null}
+      <span className="min-w-0 break-all font-mono text-sm tabular-nums select-text">{shown ?? "–"}</span>
+      {shown ? <CopyButton text={shown} aria={t("copyAria", { label, name })} /> : null}
     </div>
   );
 }
@@ -106,7 +113,15 @@ export function DoctorsClient() {
                 key={doctor.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3 lg:grid-cols-[minmax(0,1fr)_17rem_17rem_auto]"
               >
-                <span className="min-w-0 break-words font-medium">{doctor.name}</span>
+                <div className="min-w-0">
+                  <span className="break-words font-medium">{doctor.name}</span>
+                  {doctor.email ? (
+                    <div className="flex min-w-0 items-center gap-1">
+                      <span className="min-w-0 break-all text-sm text-muted-foreground select-text">{doctor.email}</span>
+                      <CopyButton text={doctor.email} aria={t("copyEmailAria", { name: doctor.name })} />
+                    </div>
+                  ) : null}
+                </div>
                 <div className="order-last col-span-2 lg:order-none lg:col-span-1">
                   <NumberCell label={t("phone")} value={doctor.phone} name={doctor.name} />
                 </div>

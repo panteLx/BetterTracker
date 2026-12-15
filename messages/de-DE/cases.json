@@ -605,9 +605,9 @@
   },
   "doctors": {
     "title": "Ärzte",
-    "description": "Telefon- und Faxnummern nachschlagen",
+    "description": "Telefon, Fax und E-Mail nachschlagen",
     "add": "Arzt",
-    "searchPlaceholder": "Suchen: Name oder Nummer",
+    "searchPlaceholder": "Suchen: Name, Nummer oder E-Mail",
     "name": "Name",
     "phone": "Telefon",
     "fax": "Fax",
@@ -623,7 +623,7 @@
     "loadFailed": "Ärzte konnten nicht geladen werden",
     "createTitle": "Neuer Arzt",
     "editTitle": "Arzt bearbeiten",
-    "formDescription": "Telefon und Fax sind optional.",
+    "formDescription": "Telefon, Fax und E-Mail sind optional.",
     "save": "Speichern",
     "delete": "Löschen",
     "confirmDelete": "Diesen Arzt wirklich löschen?",
@@ -634,6 +634,8 @@
       "deleteFailed": "Löschen fehlgeschlagen",
       "nameRequired": "Bitte einen Namen eingeben",
       "copyFailed": "Kopieren nicht möglich. Bitte die Nummer markieren und kopieren."
-    }
+    },
+    "email": "E-Mail",
+    "copyEmailAria": "E-Mail-Adresse von {name} kopieren"
   }
 }

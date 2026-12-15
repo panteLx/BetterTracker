@@ -24,6 +24,7 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [fax, setFax] = useState("");
+  const [email, setEmail] = useState("");
 
   // Re-seed on open, adjusting state during render as case-file-sheet.tsx does.
   const [wasOpen, setWasOpen] = useState(open);
@@ -33,6 +34,7 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
       setName(doctor?.name ?? "");
       setPhone(doctor?.phone ?? "");
       setFax(doctor?.fax ?? "");
+      setEmail(doctor?.email ?? "");
     }
   }
 
@@ -46,7 +48,7 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
     mutationFn: () =>
       fetchJson(doctor ? `/api/doctors/${doctor.id}` : "/api/doctors", {
         method: doctor ? "PUT" : "POST",
-        body: JSON.stringify({ name, phone, fax }),
+        body: JSON.stringify({ name, phone, fax, email }),
       }),
     onSuccess: () => done(t("toast.saved")),
     onError: (error) => toast.error(error instanceof Error ? error.message : t("toast.saveFailed")),
@@ -87,6 +89,10 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
             <div className="space-y-2">
               <Label htmlFor="doctor-fax">{t("fax")}</Label>
               <Input id="doctor-fax" type="tel" value={fax} maxLength={50} onChange={(e) => setFax(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="doctor-email">{t("email")}</Label>
+              <Input id="doctor-email" type="email" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <Button type="submit" className="w-full" disabled={saveMutation.isPending}>
               {t("save")}

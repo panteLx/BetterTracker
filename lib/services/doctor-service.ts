@@ -4,9 +4,9 @@ import { doctors } from "@/lib/db/schema";
 import { NotFoundError } from "@/lib/errors";
 import type { DoctorInput } from "@/lib/validators/doctor";
 
-export type Doctor = { id: string; name: string; phone: string | null; fax: string | null };
+export type Doctor = { id: string; name: string; phone: string | null; fax: string | null; email: string | null };
 
-const columns = { id: doctors.id, name: doctors.name, phone: doctors.phone, fax: doctors.fax };
+const columns = { id: doctors.id, name: doctors.name, phone: doctors.phone, fax: doctors.fax, email: doctors.email };
 
 export async function listDoctors(): Promise<Doctor[]> {
   // SQLite collations only fold ASCII, which would put Ö after Z.

@@ -605,9 +605,9 @@
   },
   "doctors": {
     "title": "Doctors",
-    "description": "Look up phone and fax numbers",
+    "description": "Look up phone, fax and email",
     "add": "Doctor",
-    "searchPlaceholder": "Search name or number",
+    "searchPlaceholder": "Search name, number or email",
     "name": "Name",
     "phone": "Phone",
     "fax": "Fax",
@@ -623,7 +623,7 @@
     "loadFailed": "Could not load doctors",
     "createTitle": "New doctor",
     "editTitle": "Edit doctor",
-    "formDescription": "Phone and fax are optional.",
+    "formDescription": "Phone, fax and email are optional.",
     "save": "Save",
     "delete": "Delete",
     "confirmDelete": "Really delete this doctor?",
@@ -634,6 +634,8 @@
       "deleteFailed": "Deleting failed",
       "nameRequired": "Please enter a name",
       "copyFailed": "Copying is not available. Please select the number and copy it."
-    }
+    },
+    "email": "Email",
+    "copyEmailAria": "Copy email address of {name}"
   }
 }

@@ -661,6 +661,7 @@ export const doctors = sqliteTable("doctors", {
   name: text("name").notNull(),
   phone: text("phone"),
   fax: text("fax"),
+  email: text("email"),
   ...timestamps,
 });
 
