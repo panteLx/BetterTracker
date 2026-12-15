@@ -51,7 +51,7 @@
   "board": {
     "archivedBadge": "Archiviert (schreibgeschützt)",
     "newCaseFile": "Neue Akte",
-    "searchPlaceholder": "Patient oder Fallnummer suchen…",
+    "searchPlaceholder": "Patient, Fallnummer oder Fall-ID suchen…",
     "statusFilterLabel": "Nach Status filtern",
     "caseTypeFilterLabel": "Nach Fallart filtern",
     "submittedFromPlaceholder": "Übermittelt von",
@@ -135,6 +135,8 @@
     }
   },
   "caseFileForm": {
+    "copyId": "Fall-ID kopieren",
+    "idCopied": "Fall-ID kopiert",
     "invoiceLabel": "Ausgangsrechnung",
     "invoiceOpen": "PDF öffnen",
     "createTitle": "Neue Akte",

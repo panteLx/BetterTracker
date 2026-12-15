@@ -191,6 +191,19 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
           <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
+          {isEdit && caseFile ? (
+            <button
+              type="button"
+              title={t("copyId")}
+              onClick={() => {
+                void navigator.clipboard?.writeText(caseFile.id);
+                toast.success(t("idCopied"));
+              }}
+              className="self-start font-mono text-xs text-muted-foreground hover:text-foreground"
+            >
+              ID: {caseFile.id}
+            </button>
+          ) : null}
           {isEdit && isArchived ? (
             <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
               {t("archivedNotice")}

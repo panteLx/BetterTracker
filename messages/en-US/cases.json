@@ -51,7 +51,7 @@
   "board": {
     "archivedBadge": "Archived (read-only)",
     "newCaseFile": "New case file",
-    "searchPlaceholder": "Search patient or file number…",
+    "searchPlaceholder": "Search patient, file number or case ID…",
     "statusFilterLabel": "Filter by status",
     "caseTypeFilterLabel": "Filter by case type",
     "submittedFromPlaceholder": "Submitted from",
@@ -135,6 +135,8 @@
     }
   },
   "caseFileForm": {
+    "copyId": "Copy case ID",
+    "idCopied": "Case ID copied",
     "invoiceLabel": "Invoice",
     "invoiceOpen": "Open PDF",
     "createTitle": "New case file",
