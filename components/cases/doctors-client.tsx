@@ -87,7 +87,8 @@ function ValueCell({
   );
 }
 
-export function DoctorsClient() {
+// Mirrors the API rule: editing needs write permission in some workspace.
+export function DoctorsClient({ canEdit }: { canEdit: boolean }) {
   const t = useTranslations("Cases.doctors");
   const [search, setSearch] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -114,7 +115,7 @@ export function DoctorsClient() {
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} actions={addButton} />
+      <PageHeader title={t("title")} description={t("description")} actions={canEdit ? addButton : undefined} />
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -131,7 +132,7 @@ export function DoctorsClient() {
       {isError && !data ? (
         <EmptyState icon={Contact} title={t("loadFailed")} />
       ) : doctors.length === 0 ? (
-        <EmptyState icon={Contact} title={t("empty.title")} description={t("empty.description")} />
+        <EmptyState icon={Contact} title={t("empty.title")} description={canEdit ? t("empty.description") : undefined} />
       ) : visible.length === 0 ? (
         <EmptyState icon={Search} title={t("noMatch")} />
       ) : (
@@ -155,16 +156,20 @@ export function DoctorsClient() {
                 className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-6 py-3", ROW_COLUMNS)}
               >
                 <span className="min-w-0 break-words font-medium">{doctor.name}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="lg:order-last"
-                  onClick={() => openSheet(doctor)}
-                  aria-label={t("editAria", { name: doctor.name })}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
+                {canEdit ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="lg:order-last"
+                    onClick={() => openSheet(doctor)}
+                    aria-label={t("editAria", { name: doctor.name })}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <span aria-hidden className="lg:order-last" />
+                )}
                 <div className="col-span-2 flex flex-col gap-1 lg:contents">
                   <ValueCell
                     label={t("phone")}
@@ -191,7 +196,9 @@ export function DoctorsClient() {
         </SectionCard>
       )}
 
-      <DoctorSheet open={sheetOpen} onOpenChange={setSheetOpen} doctor={editing} />
+      {canEdit ? (
+        <DoctorSheet open={sheetOpen} onOpenChange={setSheetOpen} doctor={editing} />
+      ) : null}
     </>
   );
 }

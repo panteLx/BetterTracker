@@ -3,7 +3,11 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CasesPageContainer } from "@/components/layout/cases-page-container";
 import { DoctorsClient } from "@/components/cases/doctors-client";
 import { requireCaseModuleUser } from "@/lib/auth/session";
-import { getCaseWorkspaceAccessForUser, listCaseWorkspacesForUser } from "@/lib/auth/case-workspace-access";
+import {
+  getCaseWorkspaceAccessForUser,
+  hasWorkspacePermission,
+  listCaseWorkspacesForUser,
+} from "@/lib/auth/case-workspace-access";
 import { listDoctors } from "@/lib/services/doctor-service";
 import { makeQueryClient } from "@/lib/query-client";
 
@@ -20,6 +24,8 @@ export default async function CaseWorkspaceDoctorsPage({
     redirect("/cases");
   }
 
+  const canEdit = await hasWorkspacePermission(user.id, "write");
+
   const queryClient = makeQueryClient();
   await queryClient.prefetchQuery({
     queryKey: ["case-workspaces"],
@@ -33,7 +39,7 @@ export default async function CaseWorkspaceDoctorsPage({
   return (
     <CasesPageContainer user={user} workspaceId={workspaceId} hideHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <DoctorsClient />
+        <DoctorsClient canEdit={canEdit} />
       </HydrationBoundary>
     </CasesPageContainer>
   );
