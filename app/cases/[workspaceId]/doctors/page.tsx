@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CasesPageContainer } from "@/components/layout/cases-page-container";
 import { DoctorsClient } from "@/components/cases/doctors-client";
+import { getRequestAuditContext, logReadAuditEvent } from "@/lib/audit-log";
 import { requireCaseModuleUser } from "@/lib/auth/session";
 import {
   getCaseWorkspaceAccessForUser,
@@ -25,6 +26,13 @@ export default async function CaseWorkspaceDoctorsPage({
   }
 
   const canEdit = await hasWorkspacePermission(user.id, "write");
+
+  await logReadAuditEvent({
+    actorUserId: user.id,
+    action: "doctor_directory_viewed",
+    resourceType: "doctor_directory",
+    ...(await getRequestAuditContext()),
+  });
 
   const queryClient = makeQueryClient();
   await queryClient.prefetchQuery({

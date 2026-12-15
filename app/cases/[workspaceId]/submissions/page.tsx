@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CasesPageContainer } from "@/components/layout/cases-page-container";
 import { SubmissionsClient } from "@/components/cases/submissions-client";
+import { getRequestAuditContext, logReadAuditEvent, mergeCaseFileIds } from "@/lib/audit-log";
 import { requireCaseModuleUser } from "@/lib/auth/session";
 import { getCaseWorkspaceAccessForUser, listCaseWorkspacesForUser } from "@/lib/auth/case-workspace-access";
 import { listPvsSubmissionBatches } from "@/lib/services/pvs-submission-service";
@@ -31,10 +32,20 @@ export default async function CaseWorkspaceSubmissionsPage({
     queryFn: () => listPvsSubmissionBatches(workspaceId).then((items) => ({ items })),
   });
 
-  await queryClient.prefetchQuery({
-    queryKey: ["case-invoices", workspaceId],
-    queryFn: () => listInvoices(workspaceId).then((items) => ({ items })),
+  const invoices = await listInvoices(workspaceId);
+  await logReadAuditEvent({
+    actorUserId: user.id,
+    action: "case_invoices_listed",
+    resourceType: "case_workspace",
+    resourceId: workspaceId,
+    metadata: {
+      workspaceId,
+      caseFileIds: invoices.flatMap((invoice) => invoice.caseFiles.map((file) => file.id)),
+    },
+    mergeMetadata: mergeCaseFileIds,
+    ...(await getRequestAuditContext()),
   });
+  queryClient.setQueryData(["case-invoices", workspaceId], { items: invoices });
 
   return (
     <CasesPageContainer user={user} workspaceId={workspaceId} hideHeader>

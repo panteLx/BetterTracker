@@ -2,7 +2,7 @@ import {
   requireCaseDirectoryReadApi,
   requireCaseDirectoryWriteApi,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import { createDoctor, listDoctors } from "@/lib/services/doctor-service";
 import { doctorSchema } from "@/lib/validators/doctor";
 import { created, mapServiceError, ok, parseRequestJson } from "@/lib/http";
@@ -12,7 +12,14 @@ export async function GET(request: Request) {
   if (access.response) return access.response;
 
   try {
-    return ok({ items: await listDoctors() });
+    const items = await listDoctors();
+    await logReadAuditEvent({
+      actorUserId: access.user!.id,
+      action: "doctor_directory_viewed",
+      resourceType: "doctor_directory",
+      ...(await getRequestAuditContext()),
+    });
+    return ok({ items });
   } catch (error) {
     return mapServiceError(error);
   }

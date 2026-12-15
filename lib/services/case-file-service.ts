@@ -79,15 +79,20 @@ function hydrate(row: CaseFileRow, permission: TrackerPermission | null): Hydrat
   };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function buildConditions(
   workspaceId: string,
   filters: CaseFileFilters,
   options: { skipStatus?: boolean; skipCaseType?: boolean } = {}
 ) {
-  const conditions = [
-    eq(caseFiles.workspaceId, workspaceId),
-    eq(caseFiles.isArchived, filters.archived ?? false),
-  ];
+  const query = filters.q?.trim() ?? "";
+  // A pasted case file id (e.g. from the audit log) resolves regardless of archive state.
+  const isIdSearch = UUID_PATTERN.test(query);
+  const conditions = [eq(caseFiles.workspaceId, workspaceId)];
+  if (!isIdSearch) {
+    conditions.push(eq(caseFiles.isArchived, filters.archived ?? false));
+  }
 
   if (filters.status && !options.skipStatus) {
     conditions.push(eq(caseFiles.status, filters.status));
@@ -98,10 +103,14 @@ function buildConditions(
   if (filters.batchId) {
     conditions.push(eq(caseFiles.submissionBatchId, filters.batchId));
   }
-  if (filters.q?.trim()) {
-    const matcher = `%${filters.q.trim()}%`;
+  if (query) {
+    const matcher = `%${query}%`;
     conditions.push(
-      or(like(caseFiles.patientName, matcher), like(caseFiles.fileNumber, matcher))!
+      or(
+        like(caseFiles.patientName, matcher),
+        like(caseFiles.fileNumber, matcher),
+        ...(isIdSearch ? [eq(caseFiles.id, query.toLowerCase())] : [])
+      )!
     );
   }
   if (filters.submittedFrom) {

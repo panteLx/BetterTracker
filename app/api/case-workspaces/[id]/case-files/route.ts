@@ -2,7 +2,12 @@ import {
   requireCaseWorkspaceContentCreateAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import {
+  getRequestAuditContext,
+  logAuditEvent,
+  logReadAuditEvent,
+  mergeCaseFileIds,
+} from "@/lib/audit-log";
 import {
   createCaseFile,
   listCaseFiles,
@@ -35,6 +40,23 @@ export async function GET(
     };
 
     const data = await listCaseFiles(id, filters, access.workspaceAccess!.permission);
+
+    // Never log the search text itself (typically a patient name); the opaque ids of
+    // the returned case files identify what was disclosed.
+    if (filters.q) {
+      const ids = data.items.map((item) => item.id);
+      await logReadAuditEvent({
+        actorUserId: access.user!.id,
+        action: "case_file_searched",
+        resourceType: "case_workspace",
+        resourceId: id,
+        metadata: { workspaceId: id, caseFileIds: ids },
+        windowMs: 60_000,
+        mergeMetadata: mergeCaseFileIds,
+        ...(await getRequestAuditContext()),
+      });
+    }
+
     return ok(data);
   } catch (error) {
     return mapServiceError(error);

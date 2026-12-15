@@ -93,6 +93,7 @@ export function AdminLogsClient({
   const [actionFilter, setActionFilter] = useState("");
   const [severityFilter, setSeverityFilter] = useState(SEVERITY_ALL);
   const [actorFilter, setActorFilter] = useState("");
+  const [resourceFilter, setResourceFilter] = useState("");
   const [fromFilter, setFromFilter] = useState("");
   const [toFilter, setToFilter] = useState("");
 
@@ -100,6 +101,7 @@ export function AdminLogsClient({
   if (actionFilter.trim()) params.set("action", actionFilter.trim());
   if (severityFilter !== SEVERITY_ALL) params.set("severity", severityFilter);
   if (actorFilter.trim()) params.set("actor", actorFilter.trim());
+  if (resourceFilter.trim()) params.set("resource", resourceFilter.trim());
   if (fromFilter) params.set("from", fromFilter);
   if (toFilter) params.set("to", toFilter);
   const queryString = params.toString();
@@ -151,6 +153,15 @@ export function AdminLogsClient({
               placeholder={t("filters.actorPlaceholder")}
               value={actorFilter}
               onChange={(e) => setActorFilter(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("filters.resource")}</Label>
+            <Input
+              placeholder={t("filters.resourcePlaceholder")}
+              value={resourceFilter}
+              onChange={(e) => setResourceFilter(e.target.value)}
+              className="font-mono"
             />
           </div>
           <div className="space-y-1.5">
@@ -256,7 +267,19 @@ export function AdminLogsClient({
                     <span className="font-medium">{item.action}</span>
                     <span className="text-xs text-muted-foreground">
                       {item.resourceType}
-                      {item.resourceId ? ` · ${item.resourceId}` : ""}
+                      {item.resourceId ? (
+                        <>
+                          {" · "}
+                          <button
+                            type="button"
+                            title={t("filters.resourceFilterHint")}
+                            onClick={() => setResourceFilter(item.resourceId!)}
+                            className="font-mono underline-offset-2 hover:text-foreground hover:underline"
+                          >
+                            {item.resourceId}
+                          </button>
+                        </>
+                      ) : null}
                     </span>
                   </div>
                   {item.actorUserName || item.actorUserEmail ? (

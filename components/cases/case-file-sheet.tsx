@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -46,6 +46,15 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
   const queryClient = useQueryClient();
   const isEdit = Boolean(caseFile);
   const isArchived = Boolean(caseFile?.isArchived);
+  const viewedCaseFileId = open ? caseFile?.id : undefined;
+
+  // Records the read access server-side (deduplicated there); failures are irrelevant to the UI.
+  useEffect(() => {
+    if (!viewedCaseFileId) return;
+    void fetch(`/api/case-workspaces/${workspaceId}/case-files/${viewedCaseFileId}/view`, {
+      method: "POST",
+    }).catch(() => {});
+  }, [workspaceId, viewedCaseFileId]);
   const readOnly = isEdit && (!caseFile?.canEdit || isArchived);
 
   function reportSaveError(error: unknown) {
@@ -182,6 +191,19 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
           <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
+          {isEdit && caseFile ? (
+            <button
+              type="button"
+              title={t("copyId")}
+              onClick={() => {
+                void navigator.clipboard?.writeText(caseFile.id);
+                toast.success(t("idCopied"));
+              }}
+              className="self-start font-mono text-xs text-muted-foreground hover:text-foreground"
+            >
+              ID: {caseFile.id}
+            </button>
+          ) : null}
           {isEdit && isArchived ? (
             <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
               {t("archivedNotice")}
