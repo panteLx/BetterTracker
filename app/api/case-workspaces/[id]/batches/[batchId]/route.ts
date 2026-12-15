@@ -2,7 +2,7 @@ import {
   requireCaseWorkspaceManageAccess,
   requireCaseWorkspaceReadAccess,
 } from "@/lib/auth/case-workspace-guards";
-import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
+import { getRequestAuditContext, logAuditEvent, logReadAuditEvent } from "@/lib/audit-log";
 import {
   getPvsSubmissionBatchDetail,
   setPvsSubmissionBatchHidden,
@@ -20,6 +20,16 @@ export async function GET(
 
   try {
     const detail = await getPvsSubmissionBatchDetail(id, batchId);
+
+    await logReadAuditEvent({
+      actorUserId: access.user!.id,
+      action: "pvs_batch_viewed",
+      resourceType: "pvs_submission_batch",
+      resourceId: batchId,
+      metadata: { workspaceId: id, caseFileIds: detail.caseFiles.map((file) => file.id) },
+      ...(await getRequestAuditContext()),
+    });
+
     return ok(detail);
   } catch (error) {
     return mapServiceError(error);
