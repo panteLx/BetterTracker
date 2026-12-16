@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ExternalLink, FileText, Plus, Trash2, UserPlus, X } from "lucide-react";
+import { Check, ExternalLink, FileText, Plus, Undo2, Trash2, UserPlus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -43,6 +43,7 @@ type CaseInvoice = {
   originalFileName: string;
   sizeBytes: number;
   invoiceType: InvoiceType | null;
+  completedAt: string | null;
   createdAt: string;
   caseFiles: InvoiceCaseFile[];
 };
@@ -105,6 +106,19 @@ function InvoiceRow({
     onError: (error) => toast.error(error instanceof Error ? error.message : t("toast.typeSetFailed")),
   });
 
+  const setCompleted = useMutation({
+    mutationFn: (completed: boolean) =>
+      fetchJson(`/api/case-workspaces/${workspaceId}/invoices/${invoice.id}/completed`, {
+        method: "PUT",
+        body: JSON.stringify({ completed }),
+      }),
+    onSuccess: (_data, completed) => {
+      invalidate();
+      toast.success(completed ? t("toast.completed") : t("toast.reopened"));
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : t("toast.completeFailed")),
+  });
+
   const remove = useMutation({
     mutationFn: () =>
       fetchJson(`/api/case-workspaces/${workspaceId}/invoices/${invoice.id}`, { method: "DELETE" }),
@@ -116,7 +130,9 @@ function InvoiceRow({
   });
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+    <div
+      className={`space-y-3 rounded-xl border border-border bg-card p-4 ${invoice.completedAt ? "opacity-70" : ""}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <a
@@ -152,6 +168,12 @@ function InvoiceRow({
             ) : (
               <Badge variant="outline">{t("noType")}</Badge>
             )}
+            {invoice.completedAt ? (
+              <Badge variant="secondary" className="gap-1">
+                <Check className="h-3 w-3" />
+                {t("completed")}
+              </Badge>
+            ) : null}
             <span>
               {formatSize(invoice.sizeBytes)} · {formatDateTime(invoice.createdAt, locale)}
             </span>
@@ -162,7 +184,16 @@ function InvoiceRow({
             <Button
               variant="outline"
               size="sm"
-              disabled={!invoice.invoiceType}
+              disabled={setCompleted.isPending}
+              onClick={() => setCompleted.mutate(!invoice.completedAt)}
+            >
+              {invoice.completedAt ? <Undo2 className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+              {invoice.completedAt ? t("reopen") : t("markCompleted")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!invoice.invoiceType || !!invoice.completedAt}
               onClick={() => setAssignOpen(true)}
             >
               <UserPlus className="h-4 w-4" />

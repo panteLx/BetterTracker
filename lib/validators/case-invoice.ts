@@ -12,3 +12,5 @@ export const invoiceUploadFieldsSchema = z
   .strict();
 
 export const setInvoiceTypeSchema = z.object({ invoiceType: invoiceTypeSchema }).strict();
+
+export const setInvoiceCompletedSchema = z.object({ completed: z.boolean() }).strict();
