@@ -1,0 +1,1 @@
+ALTER TABLE `case_invoices` ADD `completed_at` integer;

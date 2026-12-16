@@ -406,7 +406,13 @@
       "title": "No invoices yet",
       "description": "Upload an outgoing invoice and assign the patients it covers."
     },
+    "completed": "Done",
+    "markCompleted": "Mark as done",
+    "reopen": "Reopen",
     "toast": {
+      "completed": "Invoice marked as done.",
+      "reopened": "Invoice reopened.",
+      "completeFailed": "Could not update the status.",
       "noFile": "Please choose a PDF file.",
       "uploaded": "Invoice uploaded.",
       "uploadFailed": "Could not upload the invoice.",

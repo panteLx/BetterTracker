@@ -406,7 +406,13 @@
       "title": "Noch keine Rechnungen",
       "description": "Lade eine Ausgangsrechnung hoch und ordne die Patienten zu, die darauf stehen."
     },
+    "completed": "Fertig",
+    "markCompleted": "Als fertig markieren",
+    "reopen": "Wieder öffnen",
     "toast": {
+      "completed": "Rechnung als fertig markiert.",
+      "reopened": "Rechnung wieder geöffnet.",
+      "completeFailed": "Status konnte nicht geändert werden.",
       "noFile": "Bitte wähle eine PDF-Datei.",
       "uploaded": "Rechnung hochgeladen.",
       "uploadFailed": "Rechnung konnte nicht hochgeladen werden.",

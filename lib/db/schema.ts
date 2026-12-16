@@ -355,6 +355,8 @@ export const caseInvoices = sqliteTable(
     uploadedByUserId: text("uploaded_by_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    // Set when the user marks the invoice as finished (no more patients to assign).
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
     ...timestamps,
   },
   (table) => [index("case_invoices_workspace_idx").on(table.workspaceId)]

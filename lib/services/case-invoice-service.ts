@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { caseFiles, caseFileStatusHistory, caseInvoices } from "@/lib/db/schema";
-import { NotFoundError, ValidationError } from "@/lib/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { InvoiceType } from "@/lib/validators/case-invoice";
 import {
   deleteInvoiceFile,
@@ -19,6 +19,7 @@ export type CaseInvoice = {
   originalFileName: string;
   sizeBytes: number;
   invoiceType: InvoiceType | null;
+  completedAt: Date | null;
   createdAt: Date;
   caseFiles: InvoiceCaseFile[];
 };
@@ -51,6 +52,7 @@ async function hydrateInvoices(
     originalFileName: row.originalFileName,
     sizeBytes: row.sizeBytes,
     invoiceType: row.invoiceType,
+    completedAt: row.completedAt,
     createdAt: row.createdAt,
     caseFiles: linked
       .filter((file) => file.invoiceId === row.id)
@@ -213,6 +215,21 @@ export async function uploadInvoice(
     throw new ValidationError("Invoice must be a PDF file");
   }
 
+  const originalFileName = file.name.slice(0, 255) || "invoice.pdf";
+  const [duplicate] = await db
+    .select({ id: caseInvoices.id })
+    .from(caseInvoices)
+    .where(
+      and(
+        eq(caseInvoices.workspaceId, workspaceId),
+        sql`lower(${caseInvoices.originalFileName}) = ${originalFileName.toLowerCase()}`
+      )
+    )
+    .limit(1);
+  if (duplicate) {
+    throw new ConflictError(`An invoice named "${originalFileName}" has already been uploaded`);
+  }
+
   const invoiceId = crypto.randomUUID();
   await saveInvoiceFile(workspaceId, invoiceId, file.bytes);
 
@@ -222,7 +239,7 @@ export async function uploadInvoice(
         .values({
           id: invoiceId,
           workspaceId,
-          originalFileName: file.name.slice(0, 255) || "invoice.pdf",
+          originalFileName,
           sizeBytes: file.bytes.length,
           invoiceType,
           uploadedByUserId: actorUserId,
@@ -270,6 +287,19 @@ export async function setInvoiceType(
   await db
     .update(caseInvoices)
     .set({ invoiceType, updatedAt: new Date() })
+    .where(eq(caseInvoices.id, invoiceId));
+  return getInvoice(workspaceId, invoiceId);
+}
+
+export async function setInvoiceCompleted(
+  workspaceId: string,
+  invoiceId: string,
+  completed: boolean
+) {
+  await loadInvoiceRow(workspaceId, invoiceId);
+  await db
+    .update(caseInvoices)
+    .set({ completedAt: completed ? new Date() : null, updatedAt: new Date() })
     .where(eq(caseInvoices.id, invoiceId));
   return getInvoice(workspaceId, invoiceId);
 }
