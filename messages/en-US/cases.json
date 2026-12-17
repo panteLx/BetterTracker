@@ -119,6 +119,7 @@
     "toast": {
       "returnedToSentToPvs": "Moved back to sent to PVS.",
       "returnToSentToPvsFailed": "Could not move back to sent to PVS.",
+      "caseNotFound": "Case file not found.",
       "selectionCleared": "Selection cleared.",
       "undo": "Undo",
       "advanced": "Sent to medical controlling.",
@@ -306,9 +307,10 @@
     "search": "Search",
     "title": "Command Palette",
     "description": "Search for a command to run...",
-    "placeholder": "Search pages or actions…",
+    "placeholder": "Search case files, pages or actions…",
     "noResults": "No results found.",
     "groupNavigation": "Navigation",
+    "groupCaseFiles": "Case files",
     "groupActions": "Actions",
     "newCaseFile": "New case file",
     "newWorkspace": "New workspace",
@@ -317,6 +319,9 @@
       "board": "Overview",
       "todos": "To-dos",
       "submissions": "Submissions",
+      "ops": "OPS",
+      "pathology": "Pathology",
+      "doctors": "Doctors",
       "settings": "Settings"
     }
   },

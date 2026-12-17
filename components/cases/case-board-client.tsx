@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -200,6 +200,7 @@ export function CaseBoardClient({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   // The URL is the single source of truth for filters, so a reload, a shared
   // link or the back button restores the same view. Only the search box keeps
@@ -251,6 +252,43 @@ export function CaseBoardClient({
       openCreateSheet();
     }
   }
+
+  // Deep link from the command palette: ?case=<id> opens that case file's
+  // sheet. The list endpoint resolves a pasted id regardless of archive state
+  // and filters, so no extra endpoint is needed.
+  const caseParam = searchParams.get("case");
+  useEffect(() => {
+    if (!caseParam) return;
+    let cancelled = false;
+    queryClient
+      .fetchQuery({
+        queryKey: ["case-file-deeplink", workspaceId, caseParam],
+        queryFn: () =>
+          fetchJson<{ items: CaseFile[] }>(
+            `/api/case-workspaces/${workspaceId}/case-files?${new URLSearchParams({ q: caseParam })}`
+          ),
+        staleTime: 0,
+      })
+      .then((data) => data.items.find((item) => item.id === caseParam) ?? null)
+      .catch(() => null)
+      .then((match) => {
+        if (cancelled) return;
+        if (match) {
+          setEditingCaseFile(match);
+          setSheetOpen(true);
+        } else {
+          toast.error(t("toast.caseNotFound"));
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.delete("case");
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caseParam]);
 
   useEffect(() => {
     if (newParam === "case") {

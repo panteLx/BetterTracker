@@ -119,6 +119,7 @@
     "toast": {
       "returnedToSentToPvs": "Zurück zu „An PVS gesendet“ verschoben.",
       "returnToSentToPvsFailed": "Konnte nicht zurück zu „An PVS gesendet“ verschoben werden.",
+      "caseNotFound": "Akte nicht gefunden.",
       "selectionCleared": "Auswahl aufgehoben.",
       "undo": "Rückgängig",
       "advanced": "Zum Medizin-Controlling verschoben.",
@@ -306,9 +307,10 @@
     "search": "Suche",
     "title": "Befehlspalette",
     "description": "Nach einem Befehl suchen, den du ausführen möchtest …",
-    "placeholder": "Seite oder Aktion suchen…",
+    "placeholder": "Akte, Seite oder Aktion suchen…",
     "noResults": "Keine Ergebnisse gefunden.",
     "groupNavigation": "Navigation",
+    "groupCaseFiles": "Akten",
     "groupActions": "Aktionen",
     "newCaseFile": "Neue Akte",
     "newWorkspace": "Neuer Bereich",
@@ -317,6 +319,9 @@
       "board": "Übersicht",
       "todos": "Aufgaben",
       "submissions": "Einsendungen",
+      "ops": "OPS",
+      "pathology": "Pathologie",
+      "doctors": "Ärzte",
       "settings": "Einstellungen"
     }
   },

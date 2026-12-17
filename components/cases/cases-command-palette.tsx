@@ -7,10 +7,13 @@ import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 import {
   ClipboardList,
+  Contact,
   FileStack,
+  FileText,
   FolderClock,
   FolderPlus,
   ListChecks,
+  Microscope,
   Moon,
   Plus,
   Search,
@@ -27,7 +30,9 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { fetchJson } from "@/lib/client-fetch";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { canWriteTracker as canWriteWorkspace } from "@/lib/auth/permissions";
 
 type CaseWorkspace = {
@@ -35,6 +40,15 @@ type CaseWorkspace = {
   isActive: boolean;
   permission: "owner" | "admin" | "write" | "read";
 };
+
+type CaseFileHit = {
+  id: string;
+  patientName: string;
+  fileNumber: string;
+  status: string;
+};
+
+const MAX_CASE_FILE_HITS = 8;
 
 function matchesQuery(label: string, query: string) {
   return label.toLowerCase().includes(query.trim().toLowerCase());
@@ -55,6 +69,27 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const t = useTranslations("Cases.commandPalette");
   const themeT = useTranslations("Nav.theme");
+  const statusT = useTranslations("Cases.status");
+  const debouncedSearch = useDebouncedValue(search.trim(), 250);
+  const caseSearchEnabled = open && Boolean(workspaceId) && debouncedSearch.length >= 2;
+
+  // Case files are searched server-side (same endpoint as the board search),
+  // so read-only members find them too.
+  const caseFilesQuery = useQuery({
+    queryKey: ["case-file-search", workspaceId, debouncedSearch],
+    queryFn: () =>
+      fetchJson<{ items: CaseFileHit[] }>(
+        `/api/case-workspaces/${workspaceId}/case-files?${new URLSearchParams({
+          q: debouncedSearch,
+          sortKey: "patientName",
+          sortDir: "asc",
+        })}`
+      ),
+    enabled: caseSearchEnabled,
+  });
+  const caseFileHits = caseSearchEnabled
+    ? (caseFilesQuery.data?.items ?? []).slice(0, MAX_CASE_FILE_HITS)
+    : [];
 
   const workspacesQuery = useQuery({
     queryKey: ["case-workspaces"],
@@ -94,6 +129,9 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
           { href: `/cases/${workspaceId}`, key: "board" as const, icon: ClipboardList },
           { href: `/cases/${workspaceId}/todos`, key: "todos" as const, icon: ListChecks },
           { href: `/cases/${workspaceId}/submissions`, key: "submissions" as const, icon: FolderClock },
+          { href: `/cases/${workspaceId}/ops`, key: "ops" as const, icon: Search },
+          { href: `/cases/${workspaceId}/pathology`, key: "pathology" as const, icon: Microscope },
+          { href: `/cases/${workspaceId}/doctors`, key: "doctors" as const, icon: Contact },
           { href: `/cases/${workspaceId}/settings`, key: "settings" as const, icon: Settings },
         ]
       : []),
@@ -129,7 +167,12 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
   ];
   const filteredActions = actions.filter((action) => matchesQuery(action.label, search));
 
-  const nothingFound = filteredNavItems.length === 0 && filteredActions.length === 0;
+  const searchingCaseFiles = caseSearchEnabled && caseFilesQuery.isFetching;
+  const nothingFound =
+    filteredNavItems.length === 0 &&
+    filteredActions.length === 0 &&
+    caseFileHits.length === 0 &&
+    !searchingCaseFiles;
 
   return (
     <>
@@ -157,6 +200,28 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
         <CommandInput value={search} onValueChange={setSearch} placeholder={t("placeholder")} />
         <CommandList>
           {nothingFound ? <CommandEmpty>{t("noResults")}</CommandEmpty> : null}
+
+          {caseFileHits.length > 0 ? (
+            <>
+              <CommandGroup heading={t("groupCaseFiles")}>
+                {caseFileHits.map((hit) => (
+                  <CommandItem
+                    key={hit.id}
+                    value={`case-${hit.id}`}
+                    onSelect={() => navigate(`/cases/${workspaceId}?case=${hit.id}`)}
+                  >
+                    <FileText className="mr-2 h-4 w-4" />
+                    <span className="truncate">{hit.patientName}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">{hit.fileNumber}</span>
+                    <Badge variant="outline" className="ml-auto">
+                      {statusT(hit.status)}
+                    </Badge>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              {filteredNavItems.length > 0 || filteredActions.length > 0 ? <CommandSeparator /> : null}
+            </>
+          ) : null}
 
           {filteredNavItems.length > 0 ? (
             <CommandGroup heading={t("groupNavigation")}>
