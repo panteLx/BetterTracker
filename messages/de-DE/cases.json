@@ -72,6 +72,7 @@
       "description": "Archivierte Akten erscheinen hier."
     },
     "table": {
+      "actions": "Aktionen",
       "patientName": "Patient",
       "fileNumber": "Fallnummer",
       "dateOfBirth": "Geburtsdatum",
@@ -83,6 +84,8 @@
       "returnedBadge": "{count}× zurück"
     },
     "bulkBar": {
+      "advanceShort": "Zum Controlling",
+      "moreActions": "Weitere Aktionen",
       "selectedCount": "{count} ausgewählt",
       "clear": "Auswahl aufheben",
       "advanceToMedizinControlling": "Zum Medizin-Controlling schicken",

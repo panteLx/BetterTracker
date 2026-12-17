@@ -40,6 +40,8 @@ const FAILURE_KEYS: Record<CaseAction, string> = {
 export type RunCaseActionOptions = {
   /** Called after a successful action (e.g. to clear the board selection). */
   clearSelection?: () => void;
+  /** Called after a successful action, e.g. to close the case file sheet. */
+  onSuccess?: () => void;
   /** Suppress the undo button (used for the undo call itself). */
   silent?: boolean;
 };
@@ -77,6 +79,7 @@ export function useCaseFileActions(workspaceId: string) {
     onSuccess: (_data, { action, caseFileIds, options }) => {
       invalidate();
       options?.clearSelection?.();
+      options?.onSuccess?.();
       const inverse = options?.silent ? null : inverseActionFor(action);
       const message = t(`toast.${SUCCESS_KEYS[action]}`);
       if (inverse) {

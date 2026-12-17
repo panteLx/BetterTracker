@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +26,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { CaseComments } from "@/components/cases/case-comments";
+import { CaseStatusActions } from "@/components/cases/case-status-actions";
 import { CaseStatusHistory } from "@/components/cases/case-status-history";
 import { fetchJson, FetchError } from "@/lib/client-fetch";
 import { formatDateTime } from "@/lib/utils";
@@ -42,6 +44,7 @@ const CASE_TYPES = ["ambulant", "stationaer", "konsil"] as const;
 export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: CaseFileSheetProps) {
   const t = useTranslations("Cases.caseFileForm");
   const tCaseType = useTranslations("Cases.caseType");
+  const tStatus = useTranslations("Cases.status");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const isEdit = Boolean(caseFile);
@@ -189,6 +192,18 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
         <SheetHeader>
           <SheetTitle>{isEdit ? t("editTitle") : t("createTitle")}</SheetTitle>
           <SheetDescription>{t("description")}</SheetDescription>
+          {isEdit && caseFile ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <Badge variant="outline">{tStatus(caseFile.status)}</Badge>
+              <CaseStatusActions
+                workspaceId={workspaceId}
+                caseFile={caseFile}
+                canAct={caseFile.canEdit}
+                size="default"
+                onDone={() => onOpenChange(false)}
+              />
+            </div>
+          ) : null}
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
           {isEdit && caseFile ? (

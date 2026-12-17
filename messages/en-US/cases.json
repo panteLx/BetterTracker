@@ -72,6 +72,7 @@
       "description": "Archived case files will appear here."
     },
     "table": {
+      "actions": "Actions",
       "patientName": "Patient",
       "fileNumber": "Case/file number",
       "dateOfBirth": "Date of birth",
@@ -83,6 +84,8 @@
       "returnedBadge": "{count}× returned"
     },
     "bulkBar": {
+      "advanceShort": "To controlling",
+      "moreActions": "More actions",
       "selectedCount": "{count} selected",
       "clear": "Clear selection",
       "advanceToMedizinControlling": "Send to medical controlling",

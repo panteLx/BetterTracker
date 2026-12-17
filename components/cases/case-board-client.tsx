@@ -42,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CaseStatusActions } from "@/components/cases/case-status-actions";
 import { CaseFileSheet } from "@/components/cases/case-file-sheet";
 import { BulkActionBar, type BulkActionMode } from "@/components/cases/bulk-action-bar";
 import { useCaseFileActions } from "@/components/cases/use-case-file-actions";
@@ -161,14 +162,16 @@ function SortableHead({
   dir,
   label,
   onClick,
+  className,
 }: {
   active: boolean;
   dir: SortDir;
   label: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
-    <TableHead>
+    <TableHead className={className}>
       <button
         type="button"
         onClick={onClick}
@@ -724,9 +727,13 @@ export function CaseBoardClient({
                 active={sortKey === "createdAt"}
                 dir={sortDir}
                 label={t("table.addedOn")}
+                className="hidden 2xl:table-cell"
                 onClick={() => toggleSort("createdAt")}
               />
               <TableHead>{t("table.comments")}</TableHead>
+              <TableHead className="sticky right-0 bg-background">
+                <span className="sr-only">{t("table.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -775,11 +782,19 @@ export function CaseBoardClient({
                     ) : null}
                   </div>
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {formatDateTime(caseFile.lastStatusChangeAt, locale)}
+                <TableCell
+                  className="whitespace-nowrap text-xs text-muted-foreground"
+                  title={formatDateTime(caseFile.lastStatusChangeAt, locale)}
+                >
+                  {new Date(caseFile.lastStatusChangeAt).toLocaleDateString(locale, {
+                    dateStyle: "medium",
+                  })}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {formatDateTime(caseFile.createdAt, locale)}
+                <TableCell
+                  className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:table-cell"
+                  title={formatDateTime(caseFile.createdAt, locale)}
+                >
+                  {new Date(caseFile.createdAt).toLocaleDateString(locale, { dateStyle: "medium" })}
                 </TableCell>
                 <TableCell>
                   {caseFile.commentCount > 0 ? (
@@ -788,6 +803,9 @@ export function CaseBoardClient({
                       {caseFile.commentCount}
                     </span>
                   ) : null}
+                </TableCell>
+                <TableCell className="sticky right-0 bg-background text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.08)]">
+                  <CaseStatusActions workspaceId={workspaceId} caseFile={caseFile} canAct={canCreate} />
                 </TableCell>
               </TableRow>
             ))}
