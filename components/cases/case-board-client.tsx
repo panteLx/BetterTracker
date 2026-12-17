@@ -8,14 +8,13 @@ import { toast } from "sonner";
 import {
   ArrowDown,
   ArrowUp,
+  Archive,
   ArrowUpDown,
   CheckCircle2,
   Receipt,
   ChevronLeft,
   ChevronRight,
   Clock,
-  Eye,
-  EyeOff,
   FileStack,
   ListChecks,
   MessageSquare,
@@ -607,29 +606,6 @@ export function CaseBoardClient({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant={returnedOnly ? "default" : "outline"}
-            size="sm"
-            shape="pill"
-            aria-pressed={returnedOnly}
-            onClick={toggleReturnedOnly}
-          >
-            <RotateCcw className="h-4 w-4" />
-            {t("returnedOnlyToggle")}
-          </Button>
-          {canCreate ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              shape="pill"
-              onClick={toggleShowArchived}
-            >
-              {showArchived ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {showArchived ? t("hideArchivedToggle") : t("showArchivedToggle")}
-            </Button>
-          ) : null}
           {canCreate ? (
             <TooltipProvider>
               <Tooltip>
@@ -699,7 +675,7 @@ export function CaseBoardClient({
           </div>
           <div className="flex min-w-56 items-center gap-1.5 sm:flex-none">
             <DatePicker
-              className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
               value={submittedFrom}
               onChange={handleSubmittedFromChange}
               placeholder={t("submittedFromPlaceholder")}
@@ -707,7 +683,7 @@ export function CaseBoardClient({
             />
             <span className="text-muted-foreground">–</span>
             <DatePicker
-              className="min-w-0 flex-1 sm:w-36 sm:flex-none"
+              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
               value={submittedTo}
               onChange={handleSubmittedToChange}
               placeholder={t("submittedToPlaceholder")}
@@ -722,6 +698,30 @@ export function CaseBoardClient({
                 onClick={clearSubmittedRange}
               >
                 <X className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={returnedOnly ? "soft" : "outline"}
+              shape="pill"
+              aria-pressed={returnedOnly}
+              onClick={toggleReturnedOnly}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t("returnedOnlyToggle")}
+            </Button>
+            {canCreate ? (
+              <Button
+                type="button"
+                variant={showArchived ? "soft" : "outline"}
+                shape="pill"
+                aria-pressed={showArchived}
+                onClick={toggleShowArchived}
+              >
+                <Archive className="h-4 w-4" />
+                {t("archivedToggle")}
               </Button>
             ) : null}
           </div>

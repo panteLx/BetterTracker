@@ -62,6 +62,7 @@
     "clearSubmittedRange": "Clear submitted date range",
     "selectAllAria": "Select all eligible case files",
     "selectRowAria": "Select case file for {name}",
+    "archivedToggle": "Archived",
     "returnedOnlyToggle": "Returned only",
     "noMatches": {
       "title": "No matches",

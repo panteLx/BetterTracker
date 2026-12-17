@@ -62,6 +62,7 @@
     "clearSubmittedRange": "Übermittlungszeitraum entfernen",
     "selectAllAria": "Alle auswählbaren Akten auswählen",
     "selectRowAria": "Akte von {name} auswählen",
+    "archivedToggle": "Archiviert",
     "returnedOnlyToggle": "Nur zurückgegebene",
     "noMatches": {
       "title": "Keine Treffer",
