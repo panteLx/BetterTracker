@@ -501,6 +501,30 @@ export async function bulkMarkAwaitingInvoice(
   return db.select().from(caseFiles).where(inArray(caseFiles.id, uniqueIds));
 }
 
+export async function bulkReturnToSentToPvs(
+  workspaceId: string,
+  caseFileIds: string[],
+  actorUserId: string
+) {
+  const { uniqueIds, candidates } = await loadCandidates(workspaceId, caseFileIds);
+
+  const notReady = candidates.filter((row) => row.status !== "awaiting_invoice");
+  if (notReady.length > 0) {
+    throw new ValidationError(
+      "Only case files with status 'awaiting_invoice' can be returned to 'sent_to_pvs'"
+    );
+  }
+
+  await db
+    .update(caseFiles)
+    .set({ status: "sent_to_pvs", updatedAt: new Date() })
+    .where(and(eq(caseFiles.workspaceId, workspaceId), inArray(caseFiles.id, uniqueIds)));
+
+  await Promise.all(uniqueIds.map((id) => recordStatusHistory(id, "sent_to_pvs", actorUserId)));
+
+  return db.select().from(caseFiles).where(inArray(caseFiles.id, uniqueIds));
+}
+
 export async function bulkMarkReturned(
   workspaceId: string,
   caseFileIds: string[],

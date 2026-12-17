@@ -7,7 +7,8 @@ export type CaseAction =
   | "markReturned"
   | "returnToProcessing"
   | "returnToMedizinControlling"
-  | "markAwaitingInvoice";
+  | "markAwaitingInvoice"
+  | "returnToSentToPvs";
 
 export type PrimaryAction = CaseAction | "assignInvoice";
 
@@ -23,7 +24,7 @@ export function nextActionsFor(status: CaseFileStatus): {
     case "needs_processing":
       return { primary: "advance", secondary: [] };
     case "medizin_controlling":
-      return { primary: "sendToPvs", secondary: ["returnToProcessing", "queueForPvs"] };
+      return { primary: "queueForPvs", secondary: ["returnToProcessing", "sendToPvs"] };
     case "queued_for_pvs":
       return {
         primary: "sendToPvs",
@@ -32,7 +33,7 @@ export function nextActionsFor(status: CaseFileStatus): {
     case "sent_to_pvs":
       return { primary: "markAwaitingInvoice", secondary: ["markReturned"] };
     case "awaiting_invoice":
-      return { primary: "assignInvoice", secondary: [] };
+      return { primary: "assignInvoice", secondary: ["returnToSentToPvs"] };
     case "done":
     default:
       return { primary: null, secondary: [] };
@@ -49,6 +50,8 @@ export function inverseActionFor(action: CaseAction): CaseAction | null {
       return "returnToProcessing";
     case "queueForPvs":
       return "returnToMedizinControlling";
+    case "markAwaitingInvoice":
+      return "returnToSentToPvs";
     default:
       return null;
   }

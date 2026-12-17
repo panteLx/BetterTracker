@@ -85,6 +85,8 @@
     },
     "bulkBar": {
       "advanceShort": "To controlling",
+      "returnToSentToPvs": "Back to sent to PVS",
+      "returningToSentToPvs": "Moving back…",
       "moreActions": "More actions",
       "selectedCount": "{count} selected",
       "clear": "Clear selection",
@@ -107,6 +109,8 @@
       "markingAwaitingInvoice": "Marking…"
     },
     "toast": {
+      "returnedToSentToPvs": "Moved back to sent to PVS.",
+      "returnToSentToPvsFailed": "Could not move back to sent to PVS.",
       "undo": "Undo",
       "advanced": "Sent to medical controlling.",
       "advanceFailed": "Could not send to medical controlling.",

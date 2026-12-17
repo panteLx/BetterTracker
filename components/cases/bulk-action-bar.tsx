@@ -34,6 +34,7 @@ type BulkActionBarProps = {
   onReturnToProcessing: () => void;
   onReturnToMedizinControlling: () => void;
   onMarkAwaitingInvoice: () => void;
+  onReturnToSentToPvs: () => void;
   /** Count of the selection eligible for the manual PDF export (0 hides the button). */
   exportableCount?: number;
   isExporting?: boolean;
@@ -53,6 +54,7 @@ export function BulkActionBar({
   onReturnToProcessing,
   onReturnToMedizinControlling,
   onMarkAwaitingInvoice,
+  onReturnToSentToPvs,
   exportableCount = 0,
   isExporting = false,
   onExportPdf,
@@ -94,13 +96,13 @@ export function BulkActionBar({
               <RotateCcw className="h-4 w-4" />
               {isPending ? t("markingReturned") : t("returnToProcessing")}
             </Button>
-            <Button variant="outline" size="sm" onClick={onQueueForPvs} disabled={isPending}>
-              <Clock className="h-4 w-4" />
-              {isPending ? t("queuing") : t("queueForPvs")}
-            </Button>
-            <Button size="sm" onClick={onSendToPvs} disabled={isPending}>
+            <Button variant="outline" size="sm" onClick={onSendToPvs} disabled={isPending}>
               <Send className="h-4 w-4" />
               {isPending ? t("sending") : t("sendToPvs")}
+            </Button>
+            <Button size="sm" onClick={onQueueForPvs} disabled={isPending}>
+              <Clock className="h-4 w-4" />
+              {isPending ? t("queuing") : t("queueForPvs")}
             </Button>
           </>
         ) : null}
@@ -138,12 +140,18 @@ export function BulkActionBar({
           </>
         ) : null}
         {mode === "awaitingInvoice" ? (
-          <Button size="sm" asChild>
-            <Link href={`/cases/${workspaceId}/submissions?tab=invoices`}>
-              <Receipt className="h-4 w-4" />
-              {t("assignInvoice")}
-            </Link>
-          </Button>
+          <>
+            <Button variant="outline" size="sm" onClick={onReturnToSentToPvs} disabled={isPending}>
+              <RotateCcw className="h-4 w-4" />
+              {isPending ? t("returningToSentToPvs") : t("returnToSentToPvs")}
+            </Button>
+            <Button size="sm" asChild>
+              <Link href={`/cases/${workspaceId}/submissions?tab=invoices`}>
+                <Receipt className="h-4 w-4" />
+                {t("assignInvoice")}
+              </Link>
+            </Button>
+          </>
         ) : null}
       </div>
     </div>

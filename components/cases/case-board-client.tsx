@@ -862,6 +862,7 @@ export function CaseBoardClient({
         onReturnToProcessing={() => runBulk("returnToProcessing")}
         onReturnToMedizinControlling={() => runBulk("returnToMedizinControlling")}
         onMarkAwaitingInvoice={() => runBulk("markAwaitingInvoice")}
+        onReturnToSentToPvs={() => runBulk("returnToSentToPvs")}
         exportableCount={exportableCount}
         isExporting={exportPdfMutation.isPending}
         onExportPdf={() =>

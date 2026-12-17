@@ -15,6 +15,7 @@ const ENDPOINTS: Record<CaseAction, string> = {
   returnToProcessing: "case-files/return-to-processing",
   returnToMedizinControlling: "case-files/return-to-medizin-controlling",
   markAwaitingInvoice: "case-files/mark-awaiting-invoice",
+  returnToSentToPvs: "case-files/return-to-sent-to-pvs",
 };
 
 const SUCCESS_KEYS: Record<CaseAction, string> = {
@@ -25,6 +26,7 @@ const SUCCESS_KEYS: Record<CaseAction, string> = {
   returnToProcessing: "markedReturned",
   returnToMedizinControlling: "returnedToMedizinControlling",
   markAwaitingInvoice: "markedAwaitingInvoice",
+  returnToSentToPvs: "returnedToSentToPvs",
 };
 
 const FAILURE_KEYS: Record<CaseAction, string> = {
@@ -35,6 +37,7 @@ const FAILURE_KEYS: Record<CaseAction, string> = {
   returnToProcessing: "markReturnedFailed",
   returnToMedizinControlling: "returnToMedizinControllingFailed",
   markAwaitingInvoice: "markAwaitingInvoiceFailed",
+  returnToSentToPvs: "returnToSentToPvsFailed",
 };
 
 export type RunCaseActionOptions = {

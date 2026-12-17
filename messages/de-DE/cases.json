@@ -85,6 +85,8 @@
     },
     "bulkBar": {
       "advanceShort": "Zum Controlling",
+      "returnToSentToPvs": "Zurück zu „An PVS gesendet“",
+      "returningToSentToPvs": "Wird zurückgesetzt…",
       "moreActions": "Weitere Aktionen",
       "selectedCount": "{count} ausgewählt",
       "clear": "Auswahl aufheben",
@@ -107,6 +109,8 @@
       "markingAwaitingInvoice": "Wird markiert…"
     },
     "toast": {
+      "returnedToSentToPvs": "Zurück zu „An PVS gesendet“ verschoben.",
+      "returnToSentToPvsFailed": "Konnte nicht zurück zu „An PVS gesendet“ verschoben werden.",
       "undo": "Rückgängig",
       "advanced": "Zum Medizin-Controlling verschoben.",
       "advanceFailed": "Konnte nicht zum Medizin-Controlling verschoben werden.",

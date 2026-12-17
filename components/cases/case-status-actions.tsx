@@ -30,6 +30,7 @@ const ACTION_META: Record<CaseAction, { icon: LucideIcon; labelKey: string }> = 
   returnToProcessing: { icon: RotateCcw, labelKey: "returnToProcessing" },
   returnToMedizinControlling: { icon: RotateCcw, labelKey: "returnToMedizinControlling" },
   markAwaitingInvoice: { icon: Receipt, labelKey: "markAwaitingInvoice" },
+  returnToSentToPvs: { icon: RotateCcw, labelKey: "returnToSentToPvs" },
 };
 
 type CaseStatusActionsProps = {
