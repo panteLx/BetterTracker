@@ -12,7 +12,7 @@
 
 ## How to use this plan across sessions
 
-Each **Session** below is independent and ends with a commit and push. Start a session by reading this file and the spec, then tick the boxes as you go. Do sessions in order unless Session 1's findings say otherwise. Record anything that changes the plan under "Session log" at the bottom.
+Each **Session** below is independent and ends with a commit and push. Start a session by reading this file and the spec, then tick the boxes as you go. Do sessions in the order given in the Session log (Session 1's findings changed it: 2, 3, 7, 4, 5, 6, 8, 9). Record anything that changes the plan under "Session log" at the bottom.
 
 ## Global Constraints
 
@@ -164,6 +164,14 @@ Calls to confirm in the browser (these are the plan's choices): primary action p
 - [ ] **Step 3:** Show the shortcuts: `<kbd>` hint `/` inside the search field and `N` on the "New case file" button tooltip.
 - [ ] **Step 4:** Lint, build, browser. Commit and push.
 
+### Task 4: Single-workspace redirect and OPS debounce (from Session 1: P6, P8)
+
+**Files:** Modify `app/cases/page.tsx`, `components/layout/cases-header.tsx` (logo link), `components/cases/ops-client.tsx`.
+
+- [ ] **Step 1:** In `app/cases/page.tsx`, when the user has exactly one active workspace and the URL has no `all=1` param, `redirect(`/cases/${id}`)`. Point the logo link in `cases-header.tsx` and the command palette entry "All workspaces" at `/cases?all=1`, otherwise the list becomes unreachable.
+- [ ] **Step 2:** Replace the inline 250 ms `setTimeout` effect in `ops-client.tsx` with `useDebouncedValue(input.trim(), 250)`.
+- [ ] **Step 3:** Lint, build. Browser: `/cases` with one workspace lands on its board; the logo and "All workspaces" still show the list; with two workspaces `/cases` shows the list; OPS search still debounces. Commit and push.
+
 ---
 
 ## Session 4: Case file sheet (F11 to F13)
@@ -226,6 +234,20 @@ Judge each step in the browser with screenshots before moving on; if a change do
 
 ---
 
+## Session 7: Case file search in the command palette (P5)
+
+Detail the tasks when starting, after Session 3 is merged (it defines `?case=` handling alongside the URL filters). Outline: add a debounced "Case files" group to `components/cases/cases-command-palette.tsx` that queries `/api/case-workspaces/[id]/case-files?q=` (max 8 results, workspace pages only); selecting a result navigates to `/cases/<workspaceId>?case=<id>`, which opens the sheet; add OPS, pathology and doctors to the navigation group. Verify in the browser: search by patient name, file number and ID; read-only members still see results; no results shows `noResults`.
+
+## Session 8: To-dos without drag and drop (P9, P11)
+
+Outline: "Move to column" in each card's menu (existing move endpoint), "Move left/right" for columns; first hand-create lists with cards, comments and assignees to review the untested parts (P11) and log new findings. Detail the tasks when starting.
+
+## Session 9: Submissions list and lookup follow-ups (P12 to P15)
+
+Outline: search by patient or file number in batches, collapse older months, richer batch rows, hide action in an overflow menu, admin upload call to action on an empty OPS page; check whether invoices link back to their case files. Detail the tasks when starting.
+
+---
+
 ## Self-review notes
 
 - Spec coverage: F1, F10, F14 in Session 2; F4 to F9 in Session 3; F11 to F13 in Session 4; F2 and F3 in Sessions 5 and 6; F15 in Session 6; unreviewed pages in Session 1.
@@ -234,4 +256,5 @@ Judge each step in the browser with screenshots before moving on; if a change do
 
 ## Session log
 
-- (empty) Add one line per session: date, what shipped, what changed in the plan.
+- 2026-12-17, Session 1: reviewed all remaining pages (desktop and phone) and wrote `docs/superpowers/specs/2026-12-17-cases-ux-review-findings.md`. Plan changes: Session 3 gets Task 4 (single-workspace redirect, OPS debounce); new Sessions 7 to 9 (command palette case search, to-dos without drag and drop, submissions list). Suggested order: 2, 3, 7, 4, 5, 6, 8, 9. Seed note: seeded rows have no status history, so "last status change" shows 1970 until the seed is fixed (Session 5).
+- Add one line per later session: date, what shipped, what changed in the plan.
