@@ -104,6 +104,7 @@
       "markingAwaitingInvoice": "Wird markiert…"
     },
     "toast": {
+      "undo": "Rückgängig",
       "advanced": "Zum Medizin-Controlling verschoben.",
       "advanceFailed": "Konnte nicht zum Medizin-Controlling verschoben werden.",
       "queuedForPvs": "Als bereit für PVS markiert.",

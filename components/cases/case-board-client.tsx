@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -44,6 +44,8 @@ import {
 } from "@/components/ui/table";
 import { CaseFileSheet } from "@/components/cases/case-file-sheet";
 import { BulkActionBar, type BulkActionMode } from "@/components/cases/bulk-action-bar";
+import { useCaseFileActions } from "@/components/cases/use-case-file-actions";
+import type { CaseAction } from "@/lib/cases/status-transitions";
 import { fetchJson } from "@/lib/client-fetch";
 import { downloadPdfExport } from "@/lib/download-pdf";
 import { formatDateShort, formatDateTime } from "@/lib/utils";
@@ -197,7 +199,6 @@ export function CaseBoardClient({
   const tStatus = useTranslations("Cases.status");
   const tCaseType = useTranslations("Cases.caseType");
   const locale = useLocale();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -415,11 +416,14 @@ export function CaseBoardClient({
     return "mixed";
   }, [selectedIds, selectionSpansAllPages, statusFilter, selectedCaseFiles]);
 
-  function invalidateAndClear() {
-    queryClient.invalidateQueries({ queryKey: ["case-files", workspaceId] });
-    queryClient.invalidateQueries({ queryKey: ["case-file-status-history"] });
+  function clearSelection() {
     setSelectedIds(new Set());
     setSelectionSpansAllPages(false);
+  }
+
+  const { run: runCaseAction, isPending: bulkActionPending } = useCaseFileActions(workspaceId);
+  function runBulk(action: CaseAction) {
+    runCaseAction(action, [...selectedIds], { clearSelection });
   }
 
   const selectAllMatchingMutation = useMutation({
@@ -459,122 +463,6 @@ export function CaseBoardClient({
       toast.error(error instanceof Error ? error.message : t("toast.exportFailed"));
     },
   });
-
-  const advanceMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/send-to-medizin-controlling`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.advanced"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.advanceFailed"));
-    },
-  });
-
-  const queueForPvsMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-queued-for-pvs`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.queuedForPvs"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.queuedForPvsFailed"));
-    },
-  });
-
-  const sendToPvsMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/batches`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.sentToPvs"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.sentToPvsFailed"));
-    },
-  });
-
-  const markReturnedMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-returned`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedReturned"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markReturnedFailed"));
-    },
-  });
-
-  const returnToProcessingMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/return-to-processing`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedReturned"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markReturnedFailed"));
-    },
-  });
-
-  const returnToMedizinControllingMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/return-to-medizin-controlling`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.returnedToMedizinControlling"));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : t("toast.returnToMedizinControllingFailed")
-      );
-    },
-  });
-
-  const markAwaitingInvoiceMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-awaiting-invoice`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedAwaitingInvoice"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markAwaitingInvoiceFailed"));
-    },
-  });
-
-  const bulkActionPending =
-    advanceMutation.isPending ||
-    queueForPvsMutation.isPending ||
-    sendToPvsMutation.isPending ||
-    markReturnedMutation.isPending ||
-    returnToProcessingMutation.isPending ||
-    returnToMedizinControllingMutation.isPending ||
-    markAwaitingInvoiceMutation.isPending;
 
   function withCount(label: string, count: number) {
     return (
@@ -949,15 +837,13 @@ export function CaseBoardClient({
           setSelectedIds(new Set());
           setSelectionSpansAllPages(false);
         }}
-        onAdvance={() => advanceMutation.mutate([...selectedIds])}
-        onQueueForPvs={() => queueForPvsMutation.mutate([...selectedIds])}
-        onSendToPvs={() => sendToPvsMutation.mutate([...selectedIds])}
-        onMarkReturned={() => markReturnedMutation.mutate([...selectedIds])}
-        onReturnToProcessing={() => returnToProcessingMutation.mutate([...selectedIds])}
-        onReturnToMedizinControlling={() =>
-          returnToMedizinControllingMutation.mutate([...selectedIds])
-        }
-        onMarkAwaitingInvoice={() => markAwaitingInvoiceMutation.mutate([...selectedIds])}
+        onAdvance={() => runBulk("advance")}
+        onQueueForPvs={() => runBulk("queueForPvs")}
+        onSendToPvs={() => runBulk("sendToPvs")}
+        onMarkReturned={() => runBulk("markReturned")}
+        onReturnToProcessing={() => runBulk("returnToProcessing")}
+        onReturnToMedizinControlling={() => runBulk("returnToMedizinControlling")}
+        onMarkAwaitingInvoice={() => runBulk("markAwaitingInvoice")}
         exportableCount={exportableCount}
         isExporting={exportPdfMutation.isPending}
         onExportPdf={() =>

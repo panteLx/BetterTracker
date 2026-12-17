@@ -104,6 +104,7 @@
       "markingAwaitingInvoice": "Marking…"
     },
     "toast": {
+      "undo": "Undo",
       "advanced": "Sent to medical controlling.",
       "advanceFailed": "Could not send to medical controlling.",
       "queuedForPvs": "Marked as queued for PVS.",
