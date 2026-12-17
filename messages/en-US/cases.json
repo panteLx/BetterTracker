@@ -50,6 +50,7 @@
   },
   "board": {
     "archivedBadge": "Archived (read-only)",
+    "newCaseFileShortcut": "Shortcut:",
     "newCaseFile": "New case file",
     "searchPlaceholder": "Search patient, file number or case ID…",
     "statusFilterLabel": "Filter by status",
@@ -61,6 +62,12 @@
     "clearSubmittedRange": "Clear submitted date range",
     "selectAllAria": "Select all eligible case files",
     "selectRowAria": "Select case file for {name}",
+    "returnedOnlyToggle": "Returned only",
+    "noMatches": {
+      "title": "No matches",
+      "description": "No case files match these filters.",
+      "reset": "Reset filters"
+    },
     "showArchivedToggle": "Show archived case files",
     "hideArchivedToggle": "Hide archived case files",
     "empty": {
@@ -111,6 +118,7 @@
     "toast": {
       "returnedToSentToPvs": "Moved back to sent to PVS.",
       "returnToSentToPvsFailed": "Could not move back to sent to PVS.",
+      "selectionCleared": "Selection cleared.",
       "undo": "Undo",
       "advanced": "Sent to medical controlling.",
       "advanceFailed": "Could not send to medical controlling.",

@@ -34,6 +34,7 @@ export async function GET(
       submittedFrom: searchParams.get("submittedFrom") || undefined,
       submittedTo: searchParams.get("submittedTo") || undefined,
       archived: searchParams.get("archived") === "true" || undefined,
+      returned: searchParams.get("returned") === "true" || undefined,
       page: Number.isFinite(pageParam) && pageParam > 0 ? pageParam : undefined,
       sortKey: (searchParams.get("sortKey") as CaseFileFilters["sortKey"]) || undefined,
       sortDir: (searchParams.get("sortDir") as CaseFileFilters["sortDir"]) || undefined,

@@ -114,7 +114,7 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
       <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6">
-        <Link href="/cases" className="flex shrink-0 items-center gap-2.5">
+        <Link href="/cases?all=1" className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <FileStack className="h-4 w-4" />
           </span>

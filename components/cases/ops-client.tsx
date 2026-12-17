@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, CircleAlert, CircleCheck, Copy, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
@@ -187,15 +188,10 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("Cases.ops");
   const locale = useLocale();
   const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
+  const query = useDebouncedValue(input.trim(), 250);
   const [selected, setSelected] = useState<string | null>(null);
   const [showHybrid, setShowHybrid] = useState(true);
   const [showNo115b, setShowNo115b] = useState(true);
-
-  useEffect(() => {
-    const id = setTimeout(() => setQuery(input.trim()), 250);
-    return () => clearTimeout(id);
-  }, [input]);
 
   const { data } = useQuery({
     queryKey: ["ops", query, !showHybrid, !showNo115b],
@@ -328,7 +324,6 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
         isAdmin={isAdmin}
         onPick={(code) => {
           setInput(code);
-          setQuery(code);
           setSelected(null);
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}

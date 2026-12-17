@@ -88,7 +88,7 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
   }
 
   const navItems = [
-    { href: "/cases", key: "allWorkspaces" as const, icon: FileStack },
+    { href: "/cases?all=1", key: "allWorkspaces" as const, icon: FileStack },
     ...(workspaceId
       ? [
           { href: `/cases/${workspaceId}`, key: "board" as const, icon: ClipboardList },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -33,6 +33,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StatTile } from "@/components/ui/stat-tile";
 import {
   Table,
@@ -47,6 +48,14 @@ import { CaseFileSheet } from "@/components/cases/case-file-sheet";
 import { BulkActionBar, type BulkActionMode } from "@/components/cases/bulk-action-bar";
 import { useCaseFileActions } from "@/components/cases/use-case-file-actions";
 import type { CaseAction } from "@/lib/cases/status-transitions";
+import {
+  DEFAULT_SORT_DIR,
+  DEFAULT_SORT_KEY,
+  parseBoardFilters,
+  serializeBoardFilters,
+  type BoardFilters,
+} from "@/lib/cases/board-filters";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { fetchJson } from "@/lib/client-fetch";
 import { downloadPdfExport } from "@/lib/download-pdf";
 import { formatDateShort, formatDateTime } from "@/lib/utils";
@@ -108,37 +117,24 @@ const PDF_EXPORTABLE_STATUSES: CaseFileStatus[] = [
   "done",
 ];
 
-type SortKey =
-  | "createdAt"
-  | "patientName"
-  | "fileNumber"
-  | "dateOfBirth"
-  | "status"
-  | "lastStatusChangeAt";
-type SortDir = "asc" | "desc";
-const DEFAULT_SORT_KEY: SortKey = "lastStatusChangeAt";
-const DEFAULT_SORT_DIR: SortDir = "desc";
+const BOARD_PARAM_KEYS = [
+  "status",
+  "caseType",
+  "q",
+  "submittedFrom",
+  "submittedTo",
+  "archived",
+  "returned",
+  "page",
+  "sortKey",
+  "sortDir",
+];
 
-type Filters = {
-  status?: CaseFileStatus;
-  caseType?: CaseType;
-  q?: string;
-  submittedFrom?: string;
-  submittedTo?: string;
-  archived?: boolean;
-  page?: number;
-  sortKey?: SortKey;
-  sortDir?: SortDir;
-};
+type SortKey = NonNullable<BoardFilters["sortKey"]>;
+type SortDir = NonNullable<BoardFilters["sortDir"]>;
 
-function buildQueryString(filters: Filters) {
-  const params = new URLSearchParams();
-  if (filters.status) params.set("status", filters.status);
-  if (filters.caseType) params.set("caseType", filters.caseType);
-  if (filters.q) params.set("q", filters.q);
-  if (filters.submittedFrom) params.set("submittedFrom", filters.submittedFrom);
-  if (filters.submittedTo) params.set("submittedTo", filters.submittedTo);
-  if (filters.archived) params.set("archived", "true");
+function buildQueryString(filters: BoardFilters) {
+  const params = new URLSearchParams(serializeBoardFilters(filters));
   params.set("page", String(filters.page ?? 1));
   params.set("sortKey", filters.sortKey ?? DEFAULT_SORT_KEY);
   params.set("sortDir", filters.sortDir ?? DEFAULT_SORT_DIR);
@@ -206,15 +202,22 @@ export function CaseBoardClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [statusFilter, setStatusFilter] = useState<CaseFileStatus | "all">("all");
-  const [caseTypeFilter, setCaseTypeFilter] = useState<CaseType | "all">("all");
-  const [showArchived, setShowArchived] = useState(false);
-  const [search, setSearch] = useState("");
-  const [submittedFrom, setSubmittedFrom] = useState("");
-  const [submittedTo, setSubmittedTo] = useState("");
-  const [sortKey, setSortKey] = useState<SortKey>(DEFAULT_SORT_KEY);
-  const [sortDir, setSortDir] = useState<SortDir>(DEFAULT_SORT_DIR);
-  const [page, setPage] = useState(1);
+  // The URL is the single source of truth for filters, so a reload, a shared
+  // link or the back button restores the same view. Only the search box keeps
+  // local state, because it is debounced before it reaches the URL.
+  const filters = useMemo(() => parseBoardFilters(searchParams), [searchParams]);
+  const statusFilter = filters.status ?? "all";
+  const caseTypeFilter = filters.caseType ?? "all";
+  const showArchived = filters.archived ?? false;
+  const returnedOnly = filters.returned ?? false;
+  const submittedFrom = filters.submittedFrom ?? "";
+  const submittedTo = filters.submittedTo ?? "";
+  const sortKey: SortKey = filters.sortKey ?? DEFAULT_SORT_KEY;
+  const sortDir: SortDir = filters.sortDir ?? DEFAULT_SORT_DIR;
+  const page = filters.page ?? 1;
+  const [search, setSearch] = useState(filters.q ?? "");
+  const debouncedSearch = useDebouncedValue(search.trim(), 250);
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectionSpansAllPages, setSelectionSpansAllPages] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -252,95 +255,140 @@ export function CaseBoardClient({
 
   useEffect(() => {
     if (newParam === "case") {
-      router.replace(pathname, { scroll: false });
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("new");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newParam]);
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const selectionCount = selectedIds.size;
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
-      if (!canCreate) return;
-      event.preventDefault();
-      openCreateSheet();
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable;
+      const dialogOpen = Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'));
+
+      if (event.key === "Escape") {
+        if (typing || dialogOpen || selectionCount === 0) return;
+        clearSelection();
+        return;
+      }
+      if (typing || dialogOpen) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+      if (event.key === "n" && canCreate) {
+        event.preventDefault();
+        openCreateSheet();
+      }
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [canCreate]);
+  }, [canCreate, selectionCount]);
 
-  function resetPageAnd<T>(setter: (value: T) => void) {
-    return (value: T) => {
-      setter(value);
-      setPage(1);
-    };
+  function updateFilters(patch: Partial<BoardFilters>) {
+    const next: BoardFilters = { ...filters, page: undefined, ...patch };
+    // Keep unrelated params (e.g. `new`) and replace only the board's own.
+    const params = new URLSearchParams(searchParams.toString());
+    for (const key of BOARD_PARAM_KEYS) params.delete(key);
+    for (const [key, value] of new URLSearchParams(serializeBoardFilters(next))) {
+      params.set(key, value);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  useEffect(() => {
+    if (debouncedSearch !== (filters.q ?? "")) {
+      updateFilters({ q: debouncedSearch || undefined });
+    }
+    // Only react to the user's typing, not to URL changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  function dropSelectionForFilterChange() {
+    if (selectedIds.size > 0) toast.info(t("toast.selectionCleared"));
+    setSelectedIds(new Set());
+    setSelectionSpansAllPages(false);
   }
 
   function handleStatusFilterChange(value: CaseFileStatus | "all") {
-    setStatusFilter(value);
-    setPage(1);
+    updateFilters({ status: value === "all" ? undefined : value });
     // A wide "select all matching" selection is scoped to one status; once
     // the filter moves off that status the selection's meaning no longer
     // holds, so drop it rather than carry it forward silently.
-    setSelectedIds(new Set());
-    setSelectionSpansAllPages(false);
+    dropSelectionForFilterChange();
   }
 
-  const handleCaseTypeFilterChange = resetPageAnd(setCaseTypeFilter);
+  function handleCaseTypeFilterChange(value: CaseType | "all") {
+    updateFilters({ caseType: value === "all" ? undefined : value });
+  }
 
   function toggleShowArchived() {
-    setShowArchived((current) => !current);
-    setPage(1);
-    setSelectedIds(new Set());
-    setSelectionSpansAllPages(false);
+    updateFilters({ archived: showArchived ? undefined : true });
+    dropSelectionForFilterChange();
+  }
+
+  function toggleReturnedOnly() {
+    updateFilters({ returned: returnedOnly ? undefined : true });
   }
 
   function handleSearchChange(value: string) {
     setSearch(value);
-    setPage(1);
   }
 
   function handleSubmittedFromChange(value: string) {
-    setSubmittedFrom(value);
-    setPage(1);
+    updateFilters({ submittedFrom: value || undefined });
   }
 
   function handleSubmittedToChange(value: string) {
-    setSubmittedTo(value);
-    setPage(1);
+    updateFilters({ submittedTo: value || undefined });
   }
 
   function clearSubmittedRange() {
-    setSubmittedFrom("");
-    setSubmittedTo("");
-    setPage(1);
+    updateFilters({ submittedFrom: undefined, submittedTo: undefined });
+  }
+
+  function resetFilters() {
+    setSearch("");
+    updateFilters({
+      status: undefined,
+      caseType: undefined,
+      q: undefined,
+      submittedFrom: undefined,
+      submittedTo: undefined,
+      returned: undefined,
+    });
+    dropSelectionForFilterChange();
   }
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
-      setSortDir((current) => (current === "asc" ? "desc" : "asc"));
+      updateFilters({ sortKey: key, sortDir: sortDir === "asc" ? "desc" : "asc" });
     } else {
-      setSortKey(key);
-      setSortDir("asc");
+      updateFilters({ sortKey: key, sortDir: "asc" });
     }
-    setPage(1);
   }
 
-  const filters: Filters = useMemo(
-    () => ({
-      status: statusFilter === "all" ? undefined : statusFilter,
-      caseType: caseTypeFilter === "all" ? undefined : caseTypeFilter,
-      q: search.trim() || undefined,
-      submittedFrom: submittedFrom || undefined,
-      submittedTo: submittedTo || undefined,
-      archived: showArchived || undefined,
-      page: page > 1 ? page : undefined,
-      sortKey: sortKey !== DEFAULT_SORT_KEY ? sortKey : undefined,
-      sortDir: sortKey !== DEFAULT_SORT_KEY || sortDir !== DEFAULT_SORT_DIR ? sortDir : undefined,
-    }),
-    [statusFilter, caseTypeFilter, search, submittedFrom, submittedTo, showArchived, page, sortKey, sortDir]
+  function setPage(next: number) {
+    updateFilters({ page: next > 1 ? next : undefined });
+  }
+
+  const hasActiveFilters = Boolean(
+    filters.status ||
+      filters.caseType ||
+      filters.q ||
+      filters.submittedFrom ||
+      filters.submittedTo ||
+      filters.returned
   );
 
   const caseFilesQuery = useQuery({
@@ -431,13 +479,9 @@ export function CaseBoardClient({
 
   const selectAllMatchingMutation = useMutation({
     mutationFn: () => {
-      const params = new URLSearchParams();
-      if (filters.status) params.set("status", filters.status);
-      if (filters.caseType) params.set("caseType", filters.caseType);
-      if (filters.q) params.set("q", filters.q);
-      if (filters.submittedFrom) params.set("submittedFrom", filters.submittedFrom);
-      if (filters.submittedTo) params.set("submittedTo", filters.submittedTo);
-      if (filters.archived) params.set("archived", "true");
+      const params = new URLSearchParams(
+        serializeBoardFilters({ ...filters, page: undefined, sortKey: undefined, sortDir: undefined })
+      );
       return fetchJson<{ ids: string[] }>(
         `/api/case-workspaces/${workspaceId}/case-files/ids?${params.toString()}`
       );
@@ -509,6 +553,31 @@ export function CaseBoardClient({
     setSelectionSpansAllPages(false);
   }
 
+  function openRow(caseFile: CaseFile) {
+    setEditingCaseFile(caseFile);
+    setSheetOpen(true);
+  }
+
+  // Row keyboard navigation. Ignored when the key comes from a control inside
+  // the row (checkbox, action buttons) so those keep their own behaviour.
+  function handleRowKeyDown(event: React.KeyboardEvent<HTMLTableRowElement>, caseFile: CaseFile) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const sibling =
+        event.key === "ArrowDown"
+          ? event.currentTarget.nextElementSibling
+          : event.currentTarget.previousElementSibling;
+      (sibling as HTMLElement | null)?.focus();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      openRow(caseFile);
+    } else if (event.key === " " && canCreate && !showArchived) {
+      event.preventDefault();
+      toggleRow(caseFile.id);
+    }
+  }
+
   function toggleRow(id: string) {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -538,6 +607,17 @@ export function CaseBoardClient({
           ) : null}
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant={returnedOnly ? "default" : "outline"}
+            size="sm"
+            shape="pill"
+            aria-pressed={returnedOnly}
+            onClick={toggleReturnedOnly}
+          >
+            <RotateCcw className="h-4 w-4" />
+            {t("returnedOnlyToggle")}
+          </Button>
           {canCreate ? (
             <Button
               type="button"
@@ -551,15 +631,24 @@ export function CaseBoardClient({
             </Button>
           ) : null}
           {canCreate ? (
-            <Button
-              size="sm"
-              shape="pill"
-              onClick={openCreateSheet}
-              className="hidden md:inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              {t("newCaseFile")}
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="sm"
+                    shape="pill"
+                    onClick={openCreateSheet}
+                    className="hidden md:inline-flex"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t("newCaseFile")}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {t("newCaseFileShortcut")} <kbd className="font-mono">N</kbd>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           ) : null}
         </div>
       </div>
@@ -593,11 +682,20 @@ export function CaseBoardClient({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               value={search}
               onChange={(event) => handleSearchChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") event.currentTarget.blur();
+              }}
               placeholder={t("searchPlaceholder")}
-              className="pl-9"
+              className="pl-9 pr-9"
             />
+            {search ? null : (
+              <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:block">
+                /
+              </kbd>
+            )}
           </div>
           <div className="flex min-w-56 items-center gap-1.5 sm:flex-none">
             <DatePicker
@@ -664,7 +762,19 @@ export function CaseBoardClient({
         </div>
       ) : null}
 
-      {!caseFilesQuery.isLoading && caseFiles.length === 0 ? (
+      {!caseFilesQuery.isLoading && caseFiles.length === 0 && (hasActiveFilters || page > 1) ? (
+        <EmptyState
+          icon={Search}
+          title={t("noMatches.title")}
+          description={t("noMatches.description")}
+          action={
+            <Button variant="outline" onClick={resetFilters}>
+              <X className="h-4 w-4" />
+              {t("noMatches.reset")}
+            </Button>
+          }
+        />
+      ) : !caseFilesQuery.isLoading && caseFiles.length === 0 ? (
         <EmptyState
           icon={FileStack}
           title={showArchived ? t("archivedEmpty.title") : t("empty.title")}
@@ -740,11 +850,10 @@ export function CaseBoardClient({
             {caseFiles.map((caseFile) => (
               <TableRow
                 key={caseFile.id}
-                className="cursor-pointer"
-                onClick={() => {
-                  setEditingCaseFile(caseFile);
-                  setSheetOpen(true);
-                }}
+                className="cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                tabIndex={0}
+                onClick={() => openRow(caseFile)}
+                onKeyDown={(event) => handleRowKeyDown(event, caseFile)}
               >
                 <TableCell onClick={(event) => event.stopPropagation()}>
                   {canCreate && !showArchived ? (
@@ -826,7 +935,7 @@ export function CaseBoardClient({
               variant="outline"
               size="sm"
               shape="pill"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page === 1 || caseFilesQuery.isFetching}
             >
               <ChevronLeft className="h-4 w-4" />
@@ -836,7 +945,7 @@ export function CaseBoardClient({
               variant="outline"
               size="sm"
               shape="pill"
-              onClick={() => setPage((current) => (page < totalPages ? current + 1 : current))}
+              onClick={() => setPage(page < totalPages ? page + 1 : page)}
               disabled={page >= totalPages || caseFilesQuery.isFetching}
             >
               {t("pagination.next")}

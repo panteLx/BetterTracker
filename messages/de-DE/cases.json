@@ -50,6 +50,7 @@
   },
   "board": {
     "archivedBadge": "Archiviert (schreibgeschützt)",
+    "newCaseFileShortcut": "Tastenkürzel:",
     "newCaseFile": "Neue Akte",
     "searchPlaceholder": "Patient, Fallnummer oder Fall-ID suchen…",
     "statusFilterLabel": "Nach Status filtern",
@@ -61,6 +62,12 @@
     "clearSubmittedRange": "Übermittlungszeitraum entfernen",
     "selectAllAria": "Alle auswählbaren Akten auswählen",
     "selectRowAria": "Akte von {name} auswählen",
+    "returnedOnlyToggle": "Nur zurückgegebene",
+    "noMatches": {
+      "title": "Keine Treffer",
+      "description": "Keine Akten entsprechen diesen Filtern.",
+      "reset": "Filter zurücksetzen"
+    },
     "showArchivedToggle": "Archivierte Akten anzeigen",
     "hideArchivedToggle": "Archivierte Akten verbergen",
     "empty": {
@@ -111,6 +118,7 @@
     "toast": {
       "returnedToSentToPvs": "Zurück zu „An PVS gesendet“ verschoben.",
       "returnToSentToPvsFailed": "Konnte nicht zurück zu „An PVS gesendet“ verschoben werden.",
+      "selectionCleared": "Auswahl aufgehoben.",
       "undo": "Rückgängig",
       "advanced": "Zum Medizin-Controlling verschoben.",
       "advanceFailed": "Konnte nicht zum Medizin-Controlling verschoben werden.",
