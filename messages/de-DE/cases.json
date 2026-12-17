@@ -139,6 +139,7 @@
     }
   },
   "caseFileForm": {
+    "saveAndNext": "Speichern & nächste",
     "copyId": "Fall-ID kopieren",
     "idCopied": "Fall-ID kopiert",
     "invoiceLabel": "Ausgangsrechnung",

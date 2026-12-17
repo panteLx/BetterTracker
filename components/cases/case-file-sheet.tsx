@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -68,6 +68,7 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
     toast.error(error instanceof Error ? error.message : t("toast.saveFailed"));
   }
 
+  const patientNameRef = useRef<HTMLInputElement>(null);
   const [patientName, setPatientName] = useState(caseFile?.patientName ?? "");
   const [fileNumber, setFileNumber] = useState(caseFile?.fileNumber ?? "");
   const [dateOfBirth, setDateOfBirth] = useState(caseFile?.dateOfBirth ?? "");
@@ -94,20 +95,34 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
   }
 
   const createMutation = useMutation({
-    mutationFn: (payload: {
+    mutationFn: (variables: {
       patientName: string;
       fileNumber: string;
       dateOfBirth: string | null;
       caseType: string;
+      keepOpen: boolean;
     }) =>
       fetchJson(`/api/case-workspaces/${workspaceId}/case-files`, {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          patientName: variables.patientName,
+          fileNumber: variables.fileNumber,
+          dateOfBirth: variables.dateOfBirth,
+          caseType: variables.caseType,
+        }),
       }),
-    onSuccess: () => {
+    onSuccess: (_data, { keepOpen }) => {
       invalidateCaseFiles();
       toast.success(t("toast.created"));
-      onOpenChange(false);
+      if (keepOpen) {
+        // "Save & next": stay open, keep the case type, start the next entry.
+        setPatientName("");
+        setFileNumber("");
+        setDateOfBirth("");
+        patientNameRef.current?.focus();
+      } else {
+        onOpenChange(false);
+      }
     },
     onError: reportSaveError,
   });
@@ -165,6 +180,10 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    submit(false);
+  }
+
+  function submit(keepOpen: boolean) {
     if (!patientName.trim() || !fileNumber.trim()) {
       toast.error(t("toast.requiredFields"));
       return;
@@ -180,7 +199,7 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
     if (isEdit) {
       updateMutation.mutate(payload);
     } else {
-      createMutation.mutate(payload);
+      createMutation.mutate({ ...payload, keepOpen });
     }
   }
 
@@ -254,6 +273,7 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
                 id="case-patient-name"
                 value={patientName}
                 onChange={(event) => setPatientName(event.target.value)}
+                ref={patientNameRef}
                 autoFocus
                 disabled={readOnly}
               />
@@ -298,9 +318,22 @@ export function CaseFileSheet({ workspaceId, open, onOpenChange, caseFile }: Cas
             </div>
 
             {readOnly ? null : (
-              <Button type="submit" className="w-full" disabled={isPending}>
-                {isPending ? t("saving") : isEdit ? t("save") : t("create")}
-              </Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button type="submit" className="flex-1" disabled={isPending}>
+                  {isPending ? t("saving") : isEdit ? t("save") : t("create")}
+                </Button>
+                {isEdit ? null : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    disabled={isPending}
+                    onClick={() => submit(true)}
+                  >
+                    {t("saveAndNext")}
+                  </Button>
+                )}
+              </div>
             )}
           </form>
 

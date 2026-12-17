@@ -139,6 +139,7 @@
     }
   },
   "caseFileForm": {
+    "saveAndNext": "Save & next",
     "copyId": "Copy case ID",
     "idCopied": "Case ID copied",
     "invoiceLabel": "Invoice",
