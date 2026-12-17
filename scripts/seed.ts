@@ -8,6 +8,7 @@ import {
   appSettings,
   caseFileComments,
   caseFiles,
+  caseFileStatusHistory,
   caseFileSubmissions,
   caseWorkspaceMembers,
   caseWorkspaces,
@@ -1482,6 +1483,17 @@ async function seedCaseFilesForWorkspace(
       )
       .returning();
     insertedCaseFiles.push(...inserted);
+
+    // "Last status change" is derived from the history, so give every case
+    // file one entry for its current status instead of showing 1970.
+    await db.insert(caseFileStatusHistory).values(
+      inserted.map((row) => ({
+        caseFileId: row.id,
+        status: row.status,
+        changedByUserId: row.createdByUserId,
+        createdAt: row.createdAt,
+      }))
+    );
   }
 
   // Bucket already-submitted case files into ~biweekly batches so the PVS

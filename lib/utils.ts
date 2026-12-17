@@ -203,3 +203,23 @@ export function getFrequencyLabel(
 /** Sentinel for select components that can't represent "no selection" as an empty string value. */
 export const EMPTY_SELECT_VALUE = "none";
 
+
+/**
+ * "3 days ago" style label. Picks the largest unit that is at least 1 and
+ * falls back to the empty string for unparseable input.
+ */
+export function formatRelativeTime(isoString: string, locale = "de-DE") {
+  const then = new Date(isoString).getTime();
+  if (Number.isNaN(then)) return "";
+
+  const diffSeconds = Math.round((then - Date.now()) / 1000);
+  const abs = Math.abs(diffSeconds);
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+
+  if (abs < 60) return formatter.format(0, "second");
+  if (abs < 3600) return formatter.format(Math.round(diffSeconds / 60), "minute");
+  if (abs < 86400) return formatter.format(Math.round(diffSeconds / 3600), "hour");
+  if (abs < 86400 * 30) return formatter.format(Math.round(diffSeconds / 86400), "day");
+  if (abs < 86400 * 365) return formatter.format(Math.round(diffSeconds / (86400 * 30)), "month");
+  return formatter.format(Math.round(diffSeconds / (86400 * 365)), "year");
+}

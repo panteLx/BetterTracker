@@ -10,30 +10,24 @@ import {
   ArrowUp,
   Archive,
   ArrowUpDown,
-  CheckCircle2,
-  Receipt,
   ChevronLeft,
   ChevronRight,
-  Clock,
   FileStack,
-  ListChecks,
   MessageSquare,
   Plus,
   RotateCcw,
   Search,
-  Send,
-  Stethoscope,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
+import { type SegmentedItem } from "@/components/ui/segmented";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { StatTile } from "@/components/ui/stat-tile";
+import { BoardFiltersPopover } from "@/components/cases/board-filters-popover";
+import { StatusChips, type FacetCounts } from "@/components/cases/status-chips";
 import {
   Table,
   TableBody,
@@ -57,7 +51,7 @@ import {
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { fetchJson } from "@/lib/client-fetch";
 import { downloadPdfExport } from "@/lib/download-pdf";
-import { formatDateShort, formatDateTime } from "@/lib/utils";
+import { formatDateShort, formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { canWriteTracker as canWriteWorkspace } from "@/lib/auth/permissions";
 
 export type CaseFileStatus =
@@ -140,8 +134,6 @@ function buildQueryString(filters: BoardFilters) {
   return params.toString();
 }
 
-type FacetCounts<T extends string> = Record<T, number> & { all: number };
-
 type CaseFilesResponse = {
   items: CaseFile[];
   page: number;
@@ -151,6 +143,30 @@ type CaseFilesResponse = {
   statusCounts: FacetCounts<CaseFileStatus>;
   caseTypeCounts: FacetCounts<CaseType>;
 };
+
+function FilterChip({
+  label,
+  removeLabel,
+  onRemove,
+}: {
+  label: string;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-card pl-2.5 pr-1 text-xs">
+      {label}
+      <button
+        type="button"
+        aria-label={removeLabel}
+        onClick={onRemove}
+        className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  );
+}
 
 function SortableHead({
   active,
@@ -428,6 +444,9 @@ export function CaseBoardClient({
       filters.returned
   );
 
+  const activeFilterCount =
+    (filters.caseType ? 1 : 0) + (filters.submittedFrom || filters.submittedTo ? 1 : 0);
+
   const caseFilesQuery = useQuery({
     queryKey: ["case-files", workspaceId, filters],
     queryFn: () =>
@@ -557,14 +576,6 @@ export function CaseBoardClient({
     );
   }
 
-  const statusFilterItems: SegmentedItem<CaseFileStatus | "all">[] = [
-    { value: "all", label: withCount(tStatus("all"), statusCounts.all) },
-    ...STATUS_VALUES.map((value) => ({
-      value,
-      label: withCount(tStatus(value), statusCounts[value]),
-    })),
-  ];
-
   const caseTypeFilterItems: SegmentedItem<CaseType | "all">[] = [
     { value: "all", label: withCount(tCaseType("all"), caseTypeCounts.all) },
     ...CASE_TYPE_VALUES.map((value) => ({
@@ -667,30 +678,6 @@ export function CaseBoardClient({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-        <StatTile
-          label={t("stats.total")}
-          tone="inverse"
-          icon={FileStack}
-          value={statusCounts.all}
-          className="col-span-2 lg:col-span-3 xl:col-span-1 xl:row-span-2 xl:[&>div:nth-child(2)]:text-5xl"
-        />
-        <StatTile label={tStatus("needs_processing")} icon={Clock} value={statusCounts.needs_processing} />
-        <StatTile
-          label={tStatus("medizin_controlling")}
-          icon={Stethoscope}
-          value={statusCounts.medizin_controlling}
-        />
-        <StatTile label={tStatus("queued_for_pvs")} icon={ListChecks} value={statusCounts.queued_for_pvs} />
-        <StatTile label={tStatus("sent_to_pvs")} icon={Send} value={statusCounts.sent_to_pvs} />
-        <StatTile
-          label={tStatus("awaiting_invoice")}
-          icon={Receipt}
-          value={statusCounts.awaiting_invoice}
-        />
-        <StatTile label={tStatus("done")} icon={CheckCircle2} value={statusCounts.done} />
-      </div>
-
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
@@ -711,34 +698,19 @@ export function CaseBoardClient({
               </kbd>
             )}
           </div>
-          <div className="flex min-w-56 items-center gap-1.5 sm:flex-none">
-            <DatePicker
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-              value={submittedFrom}
-              onChange={handleSubmittedFromChange}
-              placeholder={t("submittedFromPlaceholder")}
-              aria-label={t("submittedFromAriaLabel")}
-            />
-            <span className="text-muted-foreground">–</span>
-            <DatePicker
-              className="min-w-0 flex-1 sm:w-44 sm:flex-none"
-              value={submittedTo}
-              onChange={handleSubmittedToChange}
-              placeholder={t("submittedToPlaceholder")}
-              aria-label={t("submittedToAriaLabel")}
-            />
-            {submittedFrom || submittedTo ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("clearSubmittedRange")}
-                onClick={clearSubmittedRange}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            ) : null}
-          </div>
+          <BoardFiltersPopover
+            activeCount={activeFilterCount}
+            caseTypeItems={caseTypeFilterItems}
+            caseType={caseTypeFilter}
+            onCaseTypeChange={handleCaseTypeFilterChange}
+            submittedFrom={submittedFrom}
+            submittedTo={submittedTo}
+            onSubmittedFromChange={handleSubmittedFromChange}
+            onSubmittedToChange={handleSubmittedToChange}
+            sortedByCreated={sortKey === "createdAt"}
+            sortDir={sortDir}
+            onToggleSortCreated={() => toggleSort("createdAt")}
+          />
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -764,20 +736,34 @@ export function CaseBoardClient({
             ) : null}
           </div>
         </div>
-        <Segmented
+        <StatusChips
           label={t("statusFilterLabel")}
-          items={statusFilterItems}
+          counts={statusCounts}
           value={statusFilter}
-          onValueChange={handleStatusFilterChange}
-          size="sm"
+          onChange={handleStatusFilterChange}
         />
-        <Segmented
-          label={t("caseTypeFilterLabel")}
-          items={caseTypeFilterItems}
-          value={caseTypeFilter}
-          onValueChange={handleCaseTypeFilterChange}
-          size="sm"
-        />
+        {activeFilterCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {caseTypeFilter !== "all" ? (
+              <FilterChip
+                label={tCaseType(caseTypeFilter)}
+                removeLabel={t("filtersPopover.removeFilter")}
+                onRemove={() => handleCaseTypeFilterChange("all")}
+              />
+            ) : null}
+            {submittedFrom || submittedTo ? (
+              <FilterChip
+                label={t("filtersPopover.submittedChip", {
+                  range: `${submittedFrom ? formatDateShort(submittedFrom, locale) : "…"} – ${
+                    submittedTo ? formatDateShort(submittedTo, locale) : "…"
+                  }`,
+                })}
+                removeLabel={t("clearSubmittedRange")}
+                onRemove={clearSubmittedRange}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {canOfferSelectAllMatching ? (
@@ -827,6 +813,7 @@ export function CaseBoardClient({
           }
         />
       ) : (
+        <TooltipProvider>
         <Table>
           <TableHeader>
             <TableRow>
@@ -868,17 +855,13 @@ export function CaseBoardClient({
               <SortableHead
                 active={sortKey === "lastStatusChangeAt"}
                 dir={sortDir}
-                label={t("table.lastStatusChangeAt")}
+                label={t("table.updated")}
                 onClick={() => toggleSort("lastStatusChangeAt")}
               />
-              <SortableHead
-                active={sortKey === "createdAt"}
-                dir={sortDir}
-                label={t("table.addedOn")}
-                className="hidden 2xl:table-cell"
-                onClick={() => toggleSort("createdAt")}
-              />
-              <TableHead>{t("table.comments")}</TableHead>
+              <TableHead className="w-10">
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+                <span className="sr-only">{t("table.comments")}</span>
+              </TableHead>
               <TableHead className="sticky right-0 bg-background">
                 <span className="sr-only">{t("table.actions")}</span>
               </TableHead>
@@ -929,19 +912,20 @@ export function CaseBoardClient({
                     ) : null}
                   </div>
                 </TableCell>
-                <TableCell
-                  className="whitespace-nowrap text-xs text-muted-foreground"
-                  title={formatDateTime(caseFile.lastStatusChangeAt, locale)}
-                >
-                  {new Date(caseFile.lastStatusChangeAt).toLocaleDateString(locale, {
-                    dateStyle: "medium",
-                  })}
-                </TableCell>
-                <TableCell
-                  className="hidden whitespace-nowrap text-xs text-muted-foreground 2xl:table-cell"
-                  title={formatDateTime(caseFile.createdAt, locale)}
-                >
-                  {new Date(caseFile.createdAt).toLocaleDateString(locale, { dateStyle: "medium" })}
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span>{formatRelativeTime(caseFile.lastStatusChangeAt, locale)}</span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div>
+                        {t("table.updatedTooltipChanged")}: {formatDateTime(caseFile.lastStatusChangeAt, locale)}
+                      </div>
+                      <div>
+                        {t("table.updatedTooltipAdded")}: {formatDateTime(caseFile.createdAt, locale)}
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
                 </TableCell>
                 <TableCell>
                   {caseFile.commentCount > 0 ? (
@@ -958,6 +942,7 @@ export function CaseBoardClient({
             ))}
           </TableBody>
         </Table>
+        </TooltipProvider>
       )}
 
       {caseFiles.length > 0 ? (

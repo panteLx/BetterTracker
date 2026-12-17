@@ -89,7 +89,10 @@
       "lastStatusChangeAt": "Statusänderung",
       "addedOn": "Hinzugefügt am",
       "comments": "Kommentare",
-      "returnedBadge": "{count}× zurück"
+      "returnedBadge": "{count}× zurück",
+      "updated": "Aktualisiert",
+      "updatedTooltipChanged": "Letzte Statusänderung",
+      "updatedTooltipAdded": "Angelegt"
     },
     "bulkBar": {
       "advanceShort": "Zum Controlling",
@@ -150,6 +153,15 @@
       "pageSelected": "{count} auf dieser Seite ausgewählt.",
       "selectAll": "Alle {count} passenden Akten auswählen",
       "loading": "Wird geladen…"
+    },
+    "filtersPopover": {
+      "button": "Filter",
+      "caseType": "Fallart",
+      "submitted": "Übermittelt",
+      "sort": "Sortierung",
+      "sortCreated": "Nach Anlagedatum",
+      "removeFilter": "Filter entfernen",
+      "submittedChip": "Übermittelt {range}"
     }
   },
   "caseFileForm": {

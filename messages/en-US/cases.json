@@ -89,7 +89,10 @@
       "lastStatusChangeAt": "Last status change",
       "addedOn": "Added on",
       "comments": "Comments",
-      "returnedBadge": "{count}× returned"
+      "returnedBadge": "{count}× returned",
+      "updated": "Updated",
+      "updatedTooltipChanged": "Last status change",
+      "updatedTooltipAdded": "Added"
     },
     "bulkBar": {
       "advanceShort": "To controlling",
@@ -150,6 +153,15 @@
       "pageSelected": "{count} selected on this page.",
       "selectAll": "Select all {count} matching case files",
       "loading": "Loading…"
+    },
+    "filtersPopover": {
+      "button": "Filters",
+      "caseType": "Case type",
+      "submitted": "Submitted",
+      "sort": "Sort",
+      "sortCreated": "By date added",
+      "removeFilter": "Remove filter",
+      "submittedChip": "Submitted {range}"
     }
   },
   "caseFileForm": {
