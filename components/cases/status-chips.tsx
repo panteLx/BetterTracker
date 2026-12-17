@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { segmentedItemClass, segmentedTrackClass } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 
 export type ChipStatus =
@@ -44,7 +43,7 @@ export function StatusChips<S extends ChipStatus>({
   const items: (S | "all")[] = ["all", ...(CHIP_ORDER as S[])];
 
   return (
-    <div role="group" aria-label={label} className={segmentedTrackClass("solid")}>
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
       {items.map((item) => {
         const active = item === value;
         const count = counts[item] ?? 0;
@@ -54,16 +53,22 @@ export function StatusChips<S extends ChipStatus>({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(item)}
-            className={segmentedItemClass({ variant: "solid", size: "sm", active })}
+            className={cn(
+              "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left outline-none transition-colors",
+              "focus-visible:ring-2 focus-visible:ring-ring/60",
+              active
+                ? "border-transparent bg-primary text-primary-foreground shadow-sm"
+                : "border-border bg-card hover:bg-accent",
+            )}
           >
-            {tStatus(item)}
+            <span className="text-2xl font-semibold leading-none tabular-nums">{count}</span>
             <span
               className={cn(
-                "tabular-nums text-[11px]",
-                active ? "text-primary-foreground/80" : "text-muted-foreground/70",
+                "text-xs",
+                active ? "text-primary-foreground/80" : "text-muted-foreground",
               )}
             >
-              {count}
+              {tStatus(item)}
             </span>
           </button>
         );

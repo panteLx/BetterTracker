@@ -5,13 +5,9 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
 
-type BoardFiltersPopoverProps<C extends string> = {
+type BoardFiltersPopoverProps = {
   activeCount: number;
-  caseTypeItems: SegmentedItem<C | "all">[];
-  caseType: C | "all";
-  onCaseTypeChange: (value: C | "all") => void;
   submittedFrom: string;
   submittedTo: string;
   onSubmittedFromChange: (value: string) => void;
@@ -21,11 +17,8 @@ type BoardFiltersPopoverProps<C extends string> = {
   onToggleSortCreated: () => void;
 };
 
-export function BoardFiltersPopover<C extends string>({
+export function BoardFiltersPopover({
   activeCount,
-  caseTypeItems,
-  caseType,
-  onCaseTypeChange,
   submittedFrom,
   submittedTo,
   onSubmittedFromChange,
@@ -33,7 +26,7 @@ export function BoardFiltersPopover<C extends string>({
   sortedByCreated,
   sortDir,
   onToggleSortCreated,
-}: BoardFiltersPopoverProps<C>) {
+}: BoardFiltersPopoverProps) {
   const t = useTranslations("Cases.board");
 
   return (
@@ -50,17 +43,6 @@ export function BoardFiltersPopover<C extends string>({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <span className="type-label uppercase">{t("filtersPopover.caseType")}</span>
-          <Segmented
-            label={t("caseTypeFilterLabel")}
-            items={caseTypeItems}
-            value={caseType}
-            onValueChange={onCaseTypeChange}
-            size="sm"
-            variant="solid"
-          />
-        </div>
         <div className="flex flex-col gap-2">
           <span className="type-label uppercase">{t("filtersPopover.submitted")}</span>
           <div className="flex items-center gap-1.5">

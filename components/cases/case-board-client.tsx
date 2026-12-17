@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
-import { type SegmentedItem } from "@/components/ui/segmented";
+import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { BoardFiltersPopover } from "@/components/cases/board-filters-popover";
 import { StatusChips, type FacetCounts } from "@/components/cases/status-chips";
@@ -445,7 +445,7 @@ export function CaseBoardClient({
   );
 
   const activeFilterCount =
-    (filters.caseType ? 1 : 0) + (filters.submittedFrom || filters.submittedTo ? 1 : 0);
+    filters.submittedFrom || filters.submittedTo ? 1 : 0;
 
   const caseFilesQuery = useQuery({
     queryKey: ["case-files", workspaceId, filters],
@@ -679,7 +679,7 @@ export function CaseBoardClient({
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -698,11 +698,16 @@ export function CaseBoardClient({
               </kbd>
             )}
           </div>
+          <Segmented
+            label={t("caseTypeFilterLabel")}
+            items={caseTypeFilterItems}
+            value={caseTypeFilter}
+            onValueChange={handleCaseTypeFilterChange}
+            size="sm"
+            className="sm:flex-nowrap"
+          />
           <BoardFiltersPopover
             activeCount={activeFilterCount}
-            caseTypeItems={caseTypeFilterItems}
-            caseType={caseTypeFilter}
-            onCaseTypeChange={handleCaseTypeFilterChange}
             submittedFrom={submittedFrom}
             submittedTo={submittedTo}
             onSubmittedFromChange={handleSubmittedFromChange}
@@ -744,13 +749,6 @@ export function CaseBoardClient({
         />
         {activeFilterCount > 0 ? (
           <div className="flex flex-wrap items-center gap-1.5">
-            {caseTypeFilter !== "all" ? (
-              <FilterChip
-                label={tCaseType(caseTypeFilter)}
-                removeLabel={t("filtersPopover.removeFilter")}
-                onRemove={() => handleCaseTypeFilterChange("all")}
-              />
-            ) : null}
             {submittedFrom || submittedTo ? (
               <FilterChip
                 label={t("filtersPopover.submittedChip", {
