@@ -154,6 +154,11 @@
   },
   "caseFileForm": {
     "saveAndNext": "Speichern & nächste",
+    "tabs": {
+      "details": "Details",
+      "history": "Verlauf",
+      "comments": "Kommentare"
+    },
     "copyId": "Fall-ID kopieren",
     "idCopied": "Fall-ID kopiert",
     "invoiceLabel": "Ausgangsrechnung",
@@ -173,10 +178,10 @@
     "saving": "Wird gespeichert…",
     "save": "Speichern",
     "create": "Anlegen",
-    "confirmDelete": "Diese Akte wirklich löschen?",
+    "confirmDelete": "Diese Akte wirklich löschen? Das kann nicht rückgängig gemacht werden.",
     "delete": "Akte löschen",
     "archive": "Archivieren",
-    "confirmArchive": "Diese Akte archivieren? Sie wird ausgeblendet, bleibt aber erhalten.",
+    "confirmArchive": "Diese Akte archivieren? Sie wird aus dem Board ausgeblendet und ist schreibgeschützt, solange sie archiviert ist. Du kannst sie jederzeit wiederherstellen.",
     "unarchive": "Wiederherstellen",
     "archivedNotice": "Diese Akte ist archiviert und schreibgeschützt.",
     "statusHistoryTitle": "Statusverlauf",

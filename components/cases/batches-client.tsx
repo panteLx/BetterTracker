@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download, Eye, EyeOff, FolderClock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionCard } from "@/components/ui/section-card";
 import { fetchJson } from "@/lib/client-fetch";
@@ -61,6 +62,7 @@ function BatchRow({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
+  const [confirmHide, setConfirmHide] = useState(false);
 
   const detailQuery = useQuery({
     queryKey: ["batch-detail", workspaceId, batch.id],
@@ -129,22 +131,29 @@ function BatchRow({
           </Button>
         ) : null}
         {canHide && !batch.isHidden ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            shape="pill"
-            title={t("hideBatch")}
-            className="shrink-0 text-expense hover:bg-expense-muted hover:text-expense"
-            disabled={setHiddenMutation.isPending}
-            onClick={() => {
-              if (window.confirm(t("confirm.hideBatch"))) {
-                setHiddenMutation.mutate(true);
-              }
-            }}
-          >
-            <EyeOff className="h-4 w-4" />
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              shape="pill"
+              title={t("hideBatch")}
+              className="shrink-0 text-expense hover:bg-expense-muted hover:text-expense"
+              disabled={setHiddenMutation.isPending}
+              onClick={() => setConfirmHide(true)}
+            >
+              <EyeOff className="h-4 w-4" />
+            </Button>
+            <ConfirmDialog
+              open={confirmHide}
+              onOpenChange={setConfirmHide}
+              title={t("hideBatch")}
+              description={t("confirm.hideBatch")}
+              confirmLabel={t("hideBatch")}
+              isPending={setHiddenMutation.isPending}
+              onConfirm={() => setHiddenMutation.mutate(true, { onSettled: () => setConfirmHide(false) })}
+            />
+          </>
         ) : null}
       </div>
 

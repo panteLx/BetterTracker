@@ -154,6 +154,11 @@
   },
   "caseFileForm": {
     "saveAndNext": "Save & next",
+    "tabs": {
+      "details": "Details",
+      "history": "History",
+      "comments": "Comments"
+    },
     "copyId": "Copy case ID",
     "idCopied": "Case ID copied",
     "invoiceLabel": "Invoice",
@@ -173,10 +178,10 @@
     "saving": "Saving…",
     "save": "Save",
     "create": "Create",
-    "confirmDelete": "Really delete this case file?",
+    "confirmDelete": "Really delete this case file? This cannot be undone.",
     "delete": "Delete case file",
     "archive": "Archive",
-    "confirmArchive": "Archive this case file? It will be hidden but kept.",
+    "confirmArchive": "Archive this case file? It is hidden from the board and read-only while archived. You can restore it at any time.",
     "unarchive": "Restore",
     "archivedNotice": "This case file is archived and read-only.",
     "statusHistoryTitle": "Status history",

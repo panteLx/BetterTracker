@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LetterCheckStrip } from "@/components/cases/letter-check-strip";
@@ -291,6 +292,7 @@ function KanbanColumn({
   const t = useTranslations("Cases.todos");
   const queryClient = useQueryClient();
   const archived = list.isArchived;
+  const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const columnRootRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(list.name);
@@ -483,21 +485,28 @@ function KanbanColumn({
                 <ArchiveRestore className="h-4 w-4" />
               </Button>
             ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 text-muted-foreground"
-                disabled={setArchivedMutation.isPending}
-                onClick={() => {
-                  if (window.confirm(t("confirmArchiveList"))) {
-                    setArchivedMutation.mutate(true);
-                  }
-                }}
-                aria-label={t("archiveList")}
-              >
-                <Archive className="h-4 w-4" />
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-muted-foreground"
+                  disabled={setArchivedMutation.isPending}
+                  onClick={() => setConfirm("archive")}
+                  aria-label={t("archiveList")}
+                >
+                  <Archive className="h-4 w-4" />
+                </Button>
+                <ConfirmDialog
+                  open={confirm === "archive"}
+                  onOpenChange={(open) => !open && setConfirm(null)}
+                  title={t("archiveList")}
+                  description={t("confirmArchiveList")}
+                  confirmLabel={t("archiveList")}
+                  isPending={setArchivedMutation.isPending}
+                  onConfirm={() => setArchivedMutation.mutate(true, { onSettled: () => setConfirm(null) })}
+                />
+              </>
             )}
             <Button
               type="button"
@@ -505,15 +514,21 @@ function KanbanColumn({
               size="icon-sm"
               className="shrink-0 text-muted-foreground hover:text-destructive"
               disabled={deleteListMutation.isPending}
-              onClick={() => {
-                if (window.confirm(t("confirmDeleteList"))) {
-                  deleteListMutation.mutate();
-                }
-              }}
+              onClick={() => setConfirm("delete")}
               aria-label={t("deleteList")}
             >
               <Trash2 className="h-4 w-4" />
             </Button>
+            <ConfirmDialog
+              open={confirm === "delete"}
+              onOpenChange={(open) => !open && setConfirm(null)}
+              title={t("deleteList")}
+              description={t("confirmDeleteList")}
+              confirmLabel={t("deleteList")}
+              destructive
+              isPending={deleteListMutation.isPending}
+              onConfirm={() => deleteListMutation.mutate(undefined, { onSettled: () => setConfirm(null) })}
+            />
           </>
         ) : null}
       </div>
