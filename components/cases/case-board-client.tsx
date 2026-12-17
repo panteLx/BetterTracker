@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { BoardFiltersPopover } from "@/components/cases/board-filters-popover";
+import { CaseFileCard } from "@/components/cases/case-file-card";
 import { StatusChips, type FacetCounts } from "@/components/cases/status-chips";
 import {
   Table,
@@ -706,6 +707,7 @@ export function CaseBoardClient({
             size="sm"
             className="sm:flex-nowrap"
           />
+          <div className="flex flex-wrap items-center gap-2">
           <BoardFiltersPopover
             activeCount={activeFilterCount}
             submittedFrom={submittedFrom}
@@ -739,6 +741,7 @@ export function CaseBoardClient({
                 {t("archivedToggle")}
               </Button>
             ) : null}
+          </div>
           </div>
         </div>
         <StatusChips
@@ -811,6 +814,22 @@ export function CaseBoardClient({
           }
         />
       ) : (
+        <>
+        <div className="flex flex-col gap-2 md:hidden">
+          {caseFiles.map((caseFile) => (
+            <CaseFileCard
+              key={caseFile.id}
+              workspaceId={workspaceId}
+              caseFile={caseFile}
+              selected={selectedIds.has(caseFile.id)}
+              canSelect={canCreate && !showArchived}
+              canAct={canCreate}
+              onToggle={() => toggleRow(caseFile.id)}
+              onOpen={() => openRow(caseFile)}
+            />
+          ))}
+        </div>
+        <div className="hidden md:block">
         <TooltipProvider>
         <Table>
           <TableHeader>
@@ -941,6 +960,8 @@ export function CaseBoardClient({
           </TableBody>
         </Table>
         </TooltipProvider>
+        </div>
+        </>
       )}
 
       {caseFiles.length > 0 ? (

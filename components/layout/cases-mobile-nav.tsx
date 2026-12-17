@@ -68,7 +68,7 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
           )}
         >
           <Icon className={cn("h-5 w-5", active ? "stroke-[2.5]" : "stroke-[1.75]")} />
-          <span className={cn("font-subtext text-[10px] font-medium", active ? "whitespace-nowrap" : "sr-only")}>
+          <span className="font-subtext text-[10px] font-medium whitespace-nowrap">
             {t(item.key)}
           </span>
         </span>
@@ -90,7 +90,7 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
             )}
           >
             <BookSearch className={cn("h-5 w-5", lookupActive ? "stroke-[2.5]" : "stroke-[1.75]")} />
-            <span className={cn("font-subtext text-[10px] font-medium", lookupActive ? "whitespace-nowrap" : "sr-only")}>
+            <span className="font-subtext text-[10px] font-medium whitespace-nowrap">
               {t("lookup")}
             </span>
           </span>

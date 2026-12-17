@@ -66,7 +66,7 @@ export function BulkActionBar({
   }
 
   return (
-    <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-lg">
+    <div className="sticky bottom-20 z-20 md:bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-lg">
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium">{t("selectedCount", { count: selectedCount })}</span>
         {mode === "mixed" ? (

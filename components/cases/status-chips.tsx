@@ -43,7 +43,7 @@ export function StatusChips<S extends ChipStatus>({
   const items: (S | "all")[] = ["all", ...(CHIP_ORDER as S[])];
 
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-7 [&::-webkit-scrollbar]:hidden">
       {items.map((item) => {
         const active = item === value;
         const count = counts[item] ?? 0;
@@ -54,7 +54,7 @@ export function StatusChips<S extends ChipStatus>({
             aria-pressed={active}
             onClick={() => onChange(item)}
             className={cn(
-              "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left outline-none transition-colors",
+              "flex min-w-28 shrink-0 flex-col items-start gap-0.5 rounded-xl sm:min-w-0 border px-3 py-2 text-left outline-none transition-colors",
               "focus-visible:ring-2 focus-visible:ring-ring/60",
               active
                 ? "border-transparent bg-primary text-primary-foreground shadow-sm"
