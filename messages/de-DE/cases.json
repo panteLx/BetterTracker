@@ -2,6 +2,8 @@
   "nav": {
     "board": "Übersicht",
     "todos": "Aufgaben",
+    "pvsSubmissions": "PVS-Übermittlungen",
+    "invoices": "Rechnungen",
     "submissions": "Einsendungen",
     "ops": "OPS",
     "pathology": "Pathologie",
@@ -226,13 +228,6 @@
     "empty": "Noch keine Statusänderungen.",
     "unknownActor": "Unbekannt"
   },
-  "submissions": {
-    "title": "Einsendungen",
-    "tabs": {
-      "batches": "PVS-Übermittlungen",
-      "invoices": "Rechnungen"
-    }
-  },
   "batches": {
     "searchPlaceholder": "Patient oder Aktenzeichen suchen",
     "searchAria": "Einreichungen durchsuchen",
@@ -340,6 +335,7 @@
       "board": "Übersicht",
       "todos": "Aufgaben",
       "submissions": "Einsendungen",
+      "invoices": "Rechnungen",
       "ops": "OPS",
       "pathology": "Pathologie",
       "doctors": "Ärzte",

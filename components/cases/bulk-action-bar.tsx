@@ -146,7 +146,7 @@ export function BulkActionBar({
               {isPending ? t("returningToSentToPvs") : t("returnToSentToPvs")}
             </Button>
             <Button size="sm" asChild>
-              <Link href={`/cases/${workspaceId}/submissions?tab=invoices`}>
+              <Link href={`/cases/${workspaceId}/invoices`}>
                 <Receipt className="h-4 w-4" />
                 {t("assignInvoice")}
               </Link>

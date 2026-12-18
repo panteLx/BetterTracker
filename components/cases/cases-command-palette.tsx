@@ -129,6 +129,7 @@ export function CasesCommandPalette({ workspaceId }: { workspaceId?: string }) {
           { href: `/cases/${workspaceId}`, key: "board" as const, icon: ClipboardList },
           { href: `/cases/${workspaceId}/todos`, key: "todos" as const, icon: ListChecks },
           { href: `/cases/${workspaceId}/submissions`, key: "submissions" as const, icon: FolderClock },
+          { href: `/cases/${workspaceId}/invoices`, key: "invoices" as const, icon: FileText },
           { href: `/cases/${workspaceId}/ops`, key: "ops" as const, icon: Search },
           { href: `/cases/${workspaceId}/pathology`, key: "pathology" as const, icon: Microscope },
           { href: `/cases/${workspaceId}/doctors`, key: "doctors" as const, icon: Contact },

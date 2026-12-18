@@ -355,6 +355,7 @@ function MonthGroup({
 
 export function BatchesClient({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations("Cases.batches");
+  const navT = useTranslations("Cases.nav");
   const [showHidden, setShowHidden] = useState(false);
   const [search, setSearch] = useState("");
   const q = useDebouncedValue(search.trim(), 250);
@@ -389,6 +390,7 @@ export function BatchesClient({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{navT("pvsSubmissions")}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

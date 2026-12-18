@@ -2,6 +2,8 @@
   "nav": {
     "board": "Overview",
     "todos": "To-dos",
+    "pvsSubmissions": "PVS submissions",
+    "invoices": "Invoices",
     "submissions": "Submissions",
     "ops": "OPS",
     "pathology": "Pathology",
@@ -226,13 +228,6 @@
     "empty": "No status changes yet.",
     "unknownActor": "Unknown"
   },
-  "submissions": {
-    "title": "Submissions",
-    "tabs": {
-      "batches": "PVS submissions",
-      "invoices": "Invoices"
-    }
-  },
   "batches": {
     "searchPlaceholder": "Search patient or file number",
     "searchAria": "Search submissions",
@@ -340,6 +335,7 @@
       "board": "Overview",
       "todos": "To-dos",
       "submissions": "Submissions",
+      "invoices": "Invoices",
       "ops": "OPS",
       "pathology": "Pathology",
       "doctors": "Doctors",

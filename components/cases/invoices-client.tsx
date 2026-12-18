@@ -266,6 +266,7 @@ export function InvoicesClient({ workspaceId }: { workspaceId: string }) {
   const workspace = workspacesQuery.data?.items.find((item) => item.id === workspaceId);
   const canEdit = workspace ? canWriteWorkspace(workspace.permission) && workspace.isActive : false;
 
+  const navT = useTranslations("Cases.nav");
   const invoicesQuery = useQuery({
     queryKey: ["case-invoices", workspaceId],
     queryFn: () => fetchJson<{ items: CaseInvoice[] }>(`/api/case-workspaces/${workspaceId}/invoices`),
@@ -274,14 +275,15 @@ export function InvoicesClient({ workspaceId }: { workspaceId: string }) {
 
   return (
     <div className="space-y-4">
-      {canEdit ? (
-        <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{navT("invoices")}</h1>
+        {canEdit ? (
           <Button size="sm" onClick={() => setUploadOpen(true)}>
             <Plus className="h-4 w-4" />
             {t("upload")}
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {!invoicesQuery.isLoading && invoices.length === 0 ? (
         <EmptyState icon={FileText} title={t("empty.title")} description={t("empty.description")} />

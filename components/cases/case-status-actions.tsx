@@ -70,7 +70,7 @@ export function CaseStatusActions({
     >
       {primary === "assignInvoice" ? (
         <Button size={size} asChild>
-          <Link href={`/cases/${workspaceId}/submissions?tab=invoices`}>
+          <Link href={`/cases/${workspaceId}/invoices`}>
             <Receipt className="h-4 w-4" />
             {t("assignInvoice")}
           </Link>
