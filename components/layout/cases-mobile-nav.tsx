@@ -5,12 +5,17 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { BookSearch, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { fetchJson } from "@/lib/client-fetch";
 import { canWriteTracker as canWriteWorkspace } from "@/lib/auth/permissions";
-import { workspaceNavItems, isWorkspaceNavItemActive, isLookupNavItem } from "@/components/layout/cases-header";
+import {
+  workspaceNavItems,
+  isWorkspaceNavItemActive,
+  NAV_GROUPS,
+  type NavGroupKey,
+} from "@/components/layout/cases-header";
 
 type CaseWorkspace = {
   id: string;
@@ -31,14 +36,12 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
   const pathname = usePathname();
   const t = useTranslations("Cases.nav");
   const navItemsAria = useTranslations("Nav")("ariaMainNav");
-  const [lookupOpen, setLookupOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<NavGroupKey | null>(null);
   const allItems = workspaceNavItems(workspaceId);
   const navItems = allItems.filter(
-    (item) => item.key !== "settings" && !isLookupNavItem(item),
+    (item) => item.key !== "settings" && !item.group,
   );
-  // The lookup pages share one slot so the bar stays 2 + FAB + 2.
-  const lookupItems = allItems.filter(isLookupNavItem);
-  const lookupActive = lookupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
+  // Grouped pages (submissions + invoices, lookup) share one slot each so the bar stays 2 + FAB + 2.
 
   const workspacesQuery = useQuery({
     queryKey: ["case-workspaces"],
@@ -68,7 +71,7 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
           )}
         >
           <Icon className={cn("h-5 w-5", active ? "stroke-[2.5]" : "stroke-[1.75]")} />
-          <span className={cn("font-subtext text-[10px] font-medium", active ? "whitespace-nowrap" : "sr-only")}>
+          <span className="font-subtext text-[10px] font-medium whitespace-nowrap">
             {t(item.key)}
           </span>
         </span>
@@ -76,34 +79,41 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
     );
   }
 
-  function renderLookup() {
+  function renderGroup(group: NavGroupKey) {
+    const groupItems = allItems.filter((item) => item.group === group);
+    const groupActive = groupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
+    const { labelKey, icon: GroupIcon } = NAV_GROUPS[group];
     return (
-      <Popover open={lookupOpen} onOpenChange={setLookupOpen}>
+      <Popover
+        key={group}
+        open={openGroup === group}
+        onOpenChange={(open) => setOpenGroup(open ? group : null)}
+      >
         <PopoverTrigger
-          aria-label={t("lookup")}
+          aria-label={t(labelKey)}
           className="flex min-w-0 items-center justify-center py-2"
         >
           <span
             className={cn(
               "flex flex-col items-center gap-0.5 rounded-lg px-1.5 py-1.5 transition-colors duration-(--motion-duration-fast)",
-              lookupActive ? "bg-primary-subtle text-primary-on" : "text-muted-foreground",
+              groupActive ? "bg-primary-subtle text-primary-on" : "text-muted-foreground",
             )}
           >
-            <BookSearch className={cn("h-5 w-5", lookupActive ? "stroke-[2.5]" : "stroke-[1.75]")} />
-            <span className={cn("font-subtext text-[10px] font-medium", lookupActive ? "whitespace-nowrap" : "sr-only")}>
-              {t("lookup")}
+            <GroupIcon className={cn("h-5 w-5", groupActive ? "stroke-[2.5]" : "stroke-[1.75]")} />
+            <span className="font-subtext text-[10px] font-medium whitespace-nowrap">
+              {t(labelKey)}
             </span>
           </span>
         </PopoverTrigger>
         <PopoverContent side="top" align="end" className="w-44 p-1">
-          {lookupItems.map((item) => {
+          {groupItems.map((item) => {
             const Icon = item.icon;
             const active = isWorkspaceNavItemActive(pathname, item);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setLookupOpen(false)}
+                onClick={() => setOpenGroup(null)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-2 rounded-sm px-3 py-2.5 text-sm",
@@ -111,7 +121,7 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
                 )}
               >
                 <Icon className="h-4 w-4" />
-                {t(item.key)}
+                {t(item.menuKey ?? item.key)}
               </Link>
             );
           })}
@@ -142,8 +152,8 @@ export function CasesMobileNav({ workspaceId }: { workspaceId: string }) {
         </div>
 
         <div className="grid grid-cols-2">
-          {navItems.slice(2).map(renderItem)}
-          {renderLookup()}
+          {renderGroup("submissions")}
+          {renderGroup("lookup")}
         </div>
       </div>
     </nav>

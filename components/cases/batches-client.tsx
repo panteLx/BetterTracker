@@ -1,15 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ChevronDown, ChevronRight, Download, Eye, EyeOff, FolderClock } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Eye,
+  EyeOff,
+  FolderClock,
+  MoreHorizontal,
+  Search,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { SectionCard } from "@/components/ui/section-card";
 import { fetchJson } from "@/lib/client-fetch";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatDayLabel, formatTimeShort, groupByDate } from "@/lib/utils";
 import { canManageTracker as canManageWorkspace } from "@/lib/auth/permissions";
 import type { CaseFileStatus, CaseType } from "@/components/cases/case-board-client";
@@ -21,6 +39,7 @@ type PvsSubmissionBatch = {
   createdAt: string;
   isHidden: boolean;
   caseTypeCounts: Record<CaseType, number>;
+  previewNames?: string[];
 };
 
 type CaseWorkspace = {
@@ -61,6 +80,7 @@ function BatchRow({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
+  const [confirmHide, setConfirmHide] = useState(false);
 
   const detailQuery = useQuery({
     queryKey: ["batch-detail", workspaceId, batch.id],
@@ -105,8 +125,14 @@ function BatchRow({
             <p className="text-xs text-muted-foreground">
               {t("patientCount", { count: totalCount })}
             </p>
+            {batch.previewNames && batch.previewNames.length > 0 ? (
+              <p className="truncate text-xs text-muted-foreground">
+                {batch.previewNames.join(", ")}
+                {totalCount > batch.previewNames.length ? ` +${totalCount - batch.previewNames.length}` : ""}
+              </p>
+            ) : null}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="hidden shrink-0 sm:flex items-center gap-1.5">
             {CASE_TYPE_VALUES.filter((type) => batch.caseTypeCounts[type] > 0).map((type) => (
               <Badge key={type} variant="outline">
                 {tCaseType(type)} · {batch.caseTypeCounts[type]}
@@ -114,37 +140,46 @@ function BatchRow({
             ))}
           </div>
         </button>
-        {canHide && batch.isHidden ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            shape="pill"
-            title={t("unhideBatch")}
-            className="shrink-0"
-            disabled={setHiddenMutation.isPending}
-            onClick={() => setHiddenMutation.mutate(false)}
-          >
-            <Eye className="h-4 w-4" />
-          </Button>
-        ) : null}
-        {canHide && !batch.isHidden ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            shape="pill"
-            title={t("hideBatch")}
-            className="shrink-0 text-expense hover:bg-expense-muted hover:text-expense"
-            disabled={setHiddenMutation.isPending}
-            onClick={() => {
-              if (window.confirm(t("confirm.hideBatch"))) {
-                setHiddenMutation.mutate(true);
-              }
-            }}
-          >
-            <EyeOff className="h-4 w-4" />
-          </Button>
+        {canHide ? (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  shape="pill"
+                  className="shrink-0 text-muted-foreground"
+                  disabled={setHiddenMutation.isPending}
+                  aria-label={t("moreActions")}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {batch.isHidden ? (
+                  <DropdownMenuItem onSelect={() => setHiddenMutation.mutate(false)}>
+                    <Eye className="h-4 w-4" />
+                    {t("unhideBatch")}
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => setConfirmHide(true)}>
+                    <EyeOff className="h-4 w-4" />
+                    {t("hideBatch")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <ConfirmDialog
+              open={confirmHide}
+              onOpenChange={setConfirmHide}
+              title={t("hideBatch")}
+              description={t("confirm.hideBatch")}
+              confirmLabel={t("hideBatch")}
+              isPending={setHiddenMutation.isPending}
+              onConfirm={() => setHiddenMutation.mutate(true, { onSettled: () => setConfirmHide(false) })}
+            />
+          </>
         ) : null}
       </div>
 
@@ -240,9 +275,90 @@ function DayBatchGroup({
   );
 }
 
+function MonthGroups({
+  batches,
+  workspaceId,
+  canHide,
+  expandAll,
+}: {
+  batches: PvsSubmissionBatch[];
+  workspaceId: string;
+  canHide: boolean;
+  expandAll: boolean;
+}) {
+  const t = useTranslations("Cases.batches");
+  const locale = useLocale();
+  const months: { key: string; batches: PvsSubmissionBatch[] }[] = [];
+  for (const batch of batches) {
+    const key = batch.submittedOn.slice(0, 7);
+    const current = months.at(-1);
+    if (current && current.key === key) current.batches.push(batch);
+    else months.push({ key, batches: [batch] });
+  }
+
+  return (
+    <div className="space-y-3 p-3">
+      {months.map((month, index) => (
+        <MonthGroup
+          key={month.key}
+          label={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(
+            new Date(`${month.key}-01T00:00:00`)
+          )}
+          countLabel={t("dayGroup.batchCount", { count: month.batches.length })}
+          defaultOpen={expandAll || index === 0}
+        >
+          {groupByDate(month.batches.map((batch) => ({ date: batch.submittedOn, batch }))).map((group) => (
+            <DayBatchGroup
+              key={group.date}
+              date={group.date}
+              batches={group.items.map((item) => item.batch)}
+              workspaceId={workspaceId}
+              canHide={canHide}
+            />
+          ))}
+        </MonthGroup>
+      ))}
+    </div>
+  );
+}
+
+function MonthGroup({
+  label,
+  countLabel,
+  defaultOpen,
+  children,
+}: {
+  label: string;
+  countLabel: string;
+  defaultOpen: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="space-y-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex w-full items-center justify-between gap-3 rounded-lg bg-surface-muted px-3 py-2 text-left text-sm font-medium"
+      >
+        <span className="flex items-center gap-1.5">
+          {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          {label}
+        </span>
+        <span className="text-xs font-normal text-muted-foreground">{countLabel}</span>
+      </button>
+      {open ? <div className="space-y-3">{children}</div> : null}
+    </section>
+  );
+}
+
 export function BatchesClient({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations("Cases.batches");
+  const navT = useTranslations("Cases.nav");
   const [showHidden, setShowHidden] = useState(false);
+  const [search, setSearch] = useState("");
+  const q = useDebouncedValue(search.trim(), 250);
 
   const workspacesQuery = useQuery({
     queryKey: ["case-workspaces"],
@@ -252,26 +368,44 @@ export function BatchesClient({ workspaceId }: { workspaceId: string }) {
   const canHide = workspace ? canManageWorkspace(workspace.permission) : false;
 
   const batchesQuery = useQuery({
-    queryKey: ["pvs-batches", workspaceId],
-    queryFn: () => fetchJson<{ items: PvsSubmissionBatch[] }>(`/api/case-workspaces/${workspaceId}/batches`),
+    queryKey: q ? ["pvs-batches", workspaceId, "search", q] : ["pvs-batches", workspaceId],
+    queryFn: () =>
+      fetchJson<{ items: PvsSubmissionBatch[] }>(
+        `/api/case-workspaces/${workspaceId}/batches${q ? `?q=${encodeURIComponent(q)}` : ""}`
+      ),
+    placeholderData: keepPreviousData,
   });
 
   const hiddenBatchesQuery = useQuery({
-    queryKey: ["pvs-batches", workspaceId, "hidden"],
+    queryKey: ["pvs-batches", workspaceId, "hidden", q],
     queryFn: () =>
-      fetchJson<{ items: PvsSubmissionBatch[] }>(`/api/case-workspaces/${workspaceId}/batches?hidden=true`),
+      fetchJson<{ items: PvsSubmissionBatch[] }>(
+        `/api/case-workspaces/${workspaceId}/batches?hidden=true${q ? `&q=${encodeURIComponent(q)}` : ""}`
+      ),
     enabled: canHide && showHidden,
   });
 
   const batches = batchesQuery.data?.items || [];
   const hiddenBatches = hiddenBatchesQuery.data?.items || [];
-  const dayGroups = groupByDate(batches.map((batch) => ({ date: batch.submittedOn, batch })));
-  const hiddenDayGroups = groupByDate(hiddenBatches.map((batch) => ({ date: batch.submittedOn, batch })));
 
   return (
     <div className="space-y-4">
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{navT("pvsSubmissions")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchAria")}
+            autoComplete="off"
+            className="pl-9"
+          />
+        </div>
       {canHide ? (
-        <div className="flex justify-end">
+        <div className="ml-auto flex justify-end">
           <Button
             type="button"
             variant="outline"
@@ -283,22 +417,17 @@ export function BatchesClient({ workspaceId }: { workspaceId: string }) {
           </Button>
         </div>
       ) : null}
+      </div>
 
       {!batchesQuery.isLoading && batches.length === 0 ? (
-        <EmptyState icon={FolderClock} title={t("empty.title")} description={t("empty.description")} />
+        q ? (
+          <p className="text-sm text-muted-foreground">{t("noMatches", { query: q })}</p>
+        ) : (
+          <EmptyState icon={FolderClock} title={t("empty.title")} description={t("empty.description")} />
+        )
       ) : (
         <SectionCard noPadding>
-          <div className="space-y-3 p-3">
-            {dayGroups.map((group) => (
-              <DayBatchGroup
-                key={group.date}
-                date={group.date}
-                batches={group.items.map((item) => item.batch)}
-                workspaceId={workspaceId}
-                canHide={canHide}
-              />
-            ))}
-          </div>
+          <MonthGroups key={q} batches={batches} workspaceId={workspaceId} canHide={canHide} expandAll={Boolean(q)} />
         </SectionCard>
       )}
 
@@ -309,17 +438,7 @@ export function BatchesClient({ workspaceId }: { workspaceId: string }) {
             <p className="text-sm text-muted-foreground">{t("noHidden")}</p>
           ) : (
             <SectionCard noPadding>
-              <div className="space-y-3 p-3">
-                {hiddenDayGroups.map((group) => (
-                  <DayBatchGroup
-                    key={group.date}
-                    date={group.date}
-                    batches={group.items.map((item) => item.batch)}
-                    workspaceId={workspaceId}
-                    canHide={canHide}
-                  />
-                ))}
-              </div>
+              <MonthGroups key={q} batches={hiddenBatches} workspaceId={workspaceId} canHide={canHide} expandAll />
             </SectionCard>
           )}
         </div>

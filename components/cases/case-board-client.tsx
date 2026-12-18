@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,32 +8,27 @@ import { toast } from "sonner";
 import {
   ArrowDown,
   ArrowUp,
+  Archive,
   ArrowUpDown,
-  CheckCircle2,
-  Receipt,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Eye,
-  EyeOff,
   FileStack,
-  ListChecks,
   MessageSquare,
   Plus,
   RotateCcw,
   Search,
-  Send,
-  Stethoscope,
   X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Segmented, type SegmentedItem } from "@/components/ui/segmented";
-import { StatTile } from "@/components/ui/stat-tile";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { BoardFiltersPopover } from "@/components/cases/board-filters-popover";
+import { CaseFileCard } from "@/components/cases/case-file-card";
+import { StatusChips, type FacetCounts } from "@/components/cases/status-chips";
 import {
   Table,
   TableBody,
@@ -42,11 +37,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CaseStatusActions } from "@/components/cases/case-status-actions";
 import { CaseFileSheet } from "@/components/cases/case-file-sheet";
 import { BulkActionBar, type BulkActionMode } from "@/components/cases/bulk-action-bar";
+import { useCaseFileActions } from "@/components/cases/use-case-file-actions";
+import type { CaseAction } from "@/lib/cases/status-transitions";
+import {
+  DEFAULT_SORT_DIR,
+  DEFAULT_SORT_KEY,
+  parseBoardFilters,
+  serializeBoardFilters,
+  type BoardFilters,
+} from "@/lib/cases/board-filters";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { fetchJson } from "@/lib/client-fetch";
 import { downloadPdfExport } from "@/lib/download-pdf";
-import { formatDateShort, formatDateTime } from "@/lib/utils";
+import { formatDateShort, formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { canWriteTracker as canWriteWorkspace } from "@/lib/auth/permissions";
 
 export type CaseFileStatus =
@@ -105,44 +111,29 @@ const PDF_EXPORTABLE_STATUSES: CaseFileStatus[] = [
   "done",
 ];
 
-type SortKey =
-  | "createdAt"
-  | "patientName"
-  | "fileNumber"
-  | "dateOfBirth"
-  | "status"
-  | "lastStatusChangeAt";
-type SortDir = "asc" | "desc";
-const DEFAULT_SORT_KEY: SortKey = "lastStatusChangeAt";
-const DEFAULT_SORT_DIR: SortDir = "desc";
+const BOARD_PARAM_KEYS = [
+  "status",
+  "caseType",
+  "q",
+  "submittedFrom",
+  "submittedTo",
+  "archived",
+  "returned",
+  "page",
+  "sortKey",
+  "sortDir",
+];
 
-type Filters = {
-  status?: CaseFileStatus;
-  caseType?: CaseType;
-  q?: string;
-  submittedFrom?: string;
-  submittedTo?: string;
-  archived?: boolean;
-  page?: number;
-  sortKey?: SortKey;
-  sortDir?: SortDir;
-};
+type SortKey = NonNullable<BoardFilters["sortKey"]>;
+type SortDir = NonNullable<BoardFilters["sortDir"]>;
 
-function buildQueryString(filters: Filters) {
-  const params = new URLSearchParams();
-  if (filters.status) params.set("status", filters.status);
-  if (filters.caseType) params.set("caseType", filters.caseType);
-  if (filters.q) params.set("q", filters.q);
-  if (filters.submittedFrom) params.set("submittedFrom", filters.submittedFrom);
-  if (filters.submittedTo) params.set("submittedTo", filters.submittedTo);
-  if (filters.archived) params.set("archived", "true");
+function buildQueryString(filters: BoardFilters) {
+  const params = new URLSearchParams(serializeBoardFilters(filters));
   params.set("page", String(filters.page ?? 1));
   params.set("sortKey", filters.sortKey ?? DEFAULT_SORT_KEY);
   params.set("sortDir", filters.sortDir ?? DEFAULT_SORT_DIR);
   return params.toString();
 }
-
-type FacetCounts<T extends string> = Record<T, number> & { all: number };
 
 type CaseFilesResponse = {
   items: CaseFile[];
@@ -154,19 +145,45 @@ type CaseFilesResponse = {
   caseTypeCounts: FacetCounts<CaseType>;
 };
 
+function FilterChip({
+  label,
+  removeLabel,
+  onRemove,
+}: {
+  label: string;
+  removeLabel: string;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex h-7 items-center gap-1 rounded-pill border border-border bg-card pl-2.5 pr-1 text-xs">
+      {label}
+      <button
+        type="button"
+        aria-label={removeLabel}
+        onClick={onRemove}
+        className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </span>
+  );
+}
+
 function SortableHead({
   active,
   dir,
   label,
   onClick,
+  className,
 }: {
   active: boolean;
   dir: SortDir;
   label: string;
   onClick: () => void;
+  className?: string;
 }) {
   return (
-    <TableHead>
+    <TableHead className={className}>
       <button
         type="button"
         onClick={onClick}
@@ -197,20 +214,27 @@ export function CaseBoardClient({
   const tStatus = useTranslations("Cases.status");
   const tCaseType = useTranslations("Cases.caseType");
   const locale = useLocale();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
-  const [statusFilter, setStatusFilter] = useState<CaseFileStatus | "all">("all");
-  const [caseTypeFilter, setCaseTypeFilter] = useState<CaseType | "all">("all");
-  const [showArchived, setShowArchived] = useState(false);
-  const [search, setSearch] = useState("");
-  const [submittedFrom, setSubmittedFrom] = useState("");
-  const [submittedTo, setSubmittedTo] = useState("");
-  const [sortKey, setSortKey] = useState<SortKey>(DEFAULT_SORT_KEY);
-  const [sortDir, setSortDir] = useState<SortDir>(DEFAULT_SORT_DIR);
-  const [page, setPage] = useState(1);
+  // The URL is the single source of truth for filters, so a reload, a shared
+  // link or the back button restores the same view. Only the search box keeps
+  // local state, because it is debounced before it reaches the URL.
+  const filters = useMemo(() => parseBoardFilters(searchParams), [searchParams]);
+  const statusFilter = filters.status ?? "all";
+  const caseTypeFilter = filters.caseType ?? "all";
+  const showArchived = filters.archived ?? false;
+  const returnedOnly = filters.returned ?? false;
+  const submittedFrom = filters.submittedFrom ?? "";
+  const submittedTo = filters.submittedTo ?? "";
+  const sortKey: SortKey = filters.sortKey ?? DEFAULT_SORT_KEY;
+  const sortDir: SortDir = filters.sortDir ?? DEFAULT_SORT_DIR;
+  const page = filters.page ?? 1;
+  const [search, setSearch] = useState(filters.q ?? "");
+  const debouncedSearch = useDebouncedValue(search.trim(), 250);
+
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [selectionSpansAllPages, setSelectionSpansAllPages] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -246,98 +270,183 @@ export function CaseBoardClient({
     }
   }
 
+  // Deep link from the command palette: ?case=<id> opens that case file's
+  // sheet. The list endpoint resolves a pasted id regardless of archive state
+  // and filters, so no extra endpoint is needed.
+  const caseParam = searchParams.get("case");
+  useEffect(() => {
+    if (!caseParam) return;
+    let cancelled = false;
+    queryClient
+      .fetchQuery({
+        queryKey: ["case-file-deeplink", workspaceId, caseParam],
+        queryFn: () =>
+          fetchJson<{ items: CaseFile[] }>(
+            `/api/case-workspaces/${workspaceId}/case-files?${new URLSearchParams({ q: caseParam })}`
+          ),
+        staleTime: 0,
+      })
+      .then((data) => data.items.find((item) => item.id === caseParam) ?? null)
+      .catch(() => null)
+      .then((match) => {
+        if (cancelled) return;
+        if (match) {
+          setEditingCaseFile(match);
+          setSheetOpen(true);
+        } else {
+          toast.error(t("toast.caseNotFound"));
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.delete("case");
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [caseParam]);
+
   useEffect(() => {
     if (newParam === "case") {
-      router.replace(pathname, { scroll: false });
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("new");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newParam]);
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const selectionCount = selectedIds.size;
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       const tag = target?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable) return;
-      if (!canCreate) return;
-      event.preventDefault();
-      openCreateSheet();
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || target?.isContentEditable;
+      const dialogOpen = Boolean(document.querySelector('[role="dialog"], [role="alertdialog"]'));
+
+      if (event.key === "Escape") {
+        if (typing || dialogOpen || selectionCount === 0) return;
+        clearSelection();
+        return;
+      }
+      if (typing || dialogOpen) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+        return;
+      }
+      if (event.key === "n" && canCreate) {
+        event.preventDefault();
+        openCreateSheet();
+      }
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [canCreate]);
+  }, [canCreate, selectionCount]);
 
-  function resetPageAnd<T>(setter: (value: T) => void) {
-    return (value: T) => {
-      setter(value);
-      setPage(1);
-    };
+  function updateFilters(patch: Partial<BoardFilters>) {
+    const next: BoardFilters = { ...filters, page: undefined, ...patch };
+    // Keep unrelated params (e.g. `new`) and replace only the board's own.
+    const params = new URLSearchParams(searchParams.toString());
+    for (const key of BOARD_PARAM_KEYS) params.delete(key);
+    for (const [key, value] of new URLSearchParams(serializeBoardFilters(next))) {
+      params.set(key, value);
+    }
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
+  useEffect(() => {
+    if (debouncedSearch !== (filters.q ?? "")) {
+      updateFilters({ q: debouncedSearch || undefined });
+    }
+    // Only react to the user's typing, not to URL changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  function dropSelectionForFilterChange() {
+    if (selectedIds.size > 0) toast.info(t("toast.selectionCleared"));
+    setSelectedIds(new Set());
+    setSelectionSpansAllPages(false);
   }
 
   function handleStatusFilterChange(value: CaseFileStatus | "all") {
-    setStatusFilter(value);
-    setPage(1);
+    updateFilters({ status: value === "all" ? undefined : value });
     // A wide "select all matching" selection is scoped to one status; once
     // the filter moves off that status the selection's meaning no longer
     // holds, so drop it rather than carry it forward silently.
-    setSelectedIds(new Set());
-    setSelectionSpansAllPages(false);
+    dropSelectionForFilterChange();
   }
 
-  const handleCaseTypeFilterChange = resetPageAnd(setCaseTypeFilter);
+  function handleCaseTypeFilterChange(value: CaseType | "all") {
+    updateFilters({ caseType: value === "all" ? undefined : value });
+  }
 
   function toggleShowArchived() {
-    setShowArchived((current) => !current);
-    setPage(1);
-    setSelectedIds(new Set());
-    setSelectionSpansAllPages(false);
+    updateFilters({ archived: showArchived ? undefined : true });
+    dropSelectionForFilterChange();
+  }
+
+  function toggleReturnedOnly() {
+    updateFilters({ returned: returnedOnly ? undefined : true });
   }
 
   function handleSearchChange(value: string) {
     setSearch(value);
-    setPage(1);
   }
 
   function handleSubmittedFromChange(value: string) {
-    setSubmittedFrom(value);
-    setPage(1);
+    updateFilters({ submittedFrom: value || undefined });
   }
 
   function handleSubmittedToChange(value: string) {
-    setSubmittedTo(value);
-    setPage(1);
+    updateFilters({ submittedTo: value || undefined });
   }
 
   function clearSubmittedRange() {
-    setSubmittedFrom("");
-    setSubmittedTo("");
-    setPage(1);
+    updateFilters({ submittedFrom: undefined, submittedTo: undefined });
+  }
+
+  function resetFilters() {
+    setSearch("");
+    updateFilters({
+      status: undefined,
+      caseType: undefined,
+      q: undefined,
+      submittedFrom: undefined,
+      submittedTo: undefined,
+      returned: undefined,
+    });
+    dropSelectionForFilterChange();
   }
 
   function toggleSort(key: SortKey) {
     if (sortKey === key) {
-      setSortDir((current) => (current === "asc" ? "desc" : "asc"));
+      updateFilters({ sortKey: key, sortDir: sortDir === "asc" ? "desc" : "asc" });
     } else {
-      setSortKey(key);
-      setSortDir("asc");
+      updateFilters({ sortKey: key, sortDir: "asc" });
     }
-    setPage(1);
   }
 
-  const filters: Filters = useMemo(
-    () => ({
-      status: statusFilter === "all" ? undefined : statusFilter,
-      caseType: caseTypeFilter === "all" ? undefined : caseTypeFilter,
-      q: search.trim() || undefined,
-      submittedFrom: submittedFrom || undefined,
-      submittedTo: submittedTo || undefined,
-      archived: showArchived || undefined,
-      page: page > 1 ? page : undefined,
-      sortKey: sortKey !== DEFAULT_SORT_KEY ? sortKey : undefined,
-      sortDir: sortKey !== DEFAULT_SORT_KEY || sortDir !== DEFAULT_SORT_DIR ? sortDir : undefined,
-    }),
-    [statusFilter, caseTypeFilter, search, submittedFrom, submittedTo, showArchived, page, sortKey, sortDir]
+  function setPage(next: number) {
+    updateFilters({ page: next > 1 ? next : undefined });
+  }
+
+  const hasActiveFilters = Boolean(
+    filters.status ||
+      filters.caseType ||
+      filters.q ||
+      filters.submittedFrom ||
+      filters.submittedTo ||
+      filters.returned
   );
+
+  const activeFilterCount =
+    filters.submittedFrom || filters.submittedTo ? 1 : 0;
 
   const caseFilesQuery = useQuery({
     queryKey: ["case-files", workspaceId, filters],
@@ -415,22 +524,21 @@ export function CaseBoardClient({
     return "mixed";
   }, [selectedIds, selectionSpansAllPages, statusFilter, selectedCaseFiles]);
 
-  function invalidateAndClear() {
-    queryClient.invalidateQueries({ queryKey: ["case-files", workspaceId] });
-    queryClient.invalidateQueries({ queryKey: ["case-file-status-history"] });
+  function clearSelection() {
     setSelectedIds(new Set());
     setSelectionSpansAllPages(false);
   }
 
+  const { run: runCaseAction, isPending: bulkActionPending } = useCaseFileActions(workspaceId);
+  function runBulk(action: CaseAction) {
+    runCaseAction(action, [...selectedIds], { clearSelection });
+  }
+
   const selectAllMatchingMutation = useMutation({
     mutationFn: () => {
-      const params = new URLSearchParams();
-      if (filters.status) params.set("status", filters.status);
-      if (filters.caseType) params.set("caseType", filters.caseType);
-      if (filters.q) params.set("q", filters.q);
-      if (filters.submittedFrom) params.set("submittedFrom", filters.submittedFrom);
-      if (filters.submittedTo) params.set("submittedTo", filters.submittedTo);
-      if (filters.archived) params.set("archived", "true");
+      const params = new URLSearchParams(
+        serializeBoardFilters({ ...filters, page: undefined, sortKey: undefined, sortDir: undefined })
+      );
       return fetchJson<{ ids: string[] }>(
         `/api/case-workspaces/${workspaceId}/case-files/ids?${params.toString()}`
       );
@@ -460,122 +568,6 @@ export function CaseBoardClient({
     },
   });
 
-  const advanceMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/send-to-medizin-controlling`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.advanced"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.advanceFailed"));
-    },
-  });
-
-  const queueForPvsMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-queued-for-pvs`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.queuedForPvs"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.queuedForPvsFailed"));
-    },
-  });
-
-  const sendToPvsMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/batches`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.sentToPvs"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.sentToPvsFailed"));
-    },
-  });
-
-  const markReturnedMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-returned`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedReturned"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markReturnedFailed"));
-    },
-  });
-
-  const returnToProcessingMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/return-to-processing`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedReturned"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markReturnedFailed"));
-    },
-  });
-
-  const returnToMedizinControllingMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/return-to-medizin-controlling`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.returnedToMedizinControlling"));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : t("toast.returnToMedizinControllingFailed")
-      );
-    },
-  });
-
-  const markAwaitingInvoiceMutation = useMutation({
-    mutationFn: (caseFileIds: string[]) =>
-      fetchJson(`/api/case-workspaces/${workspaceId}/case-files/mark-awaiting-invoice`, {
-        method: "POST",
-        body: JSON.stringify({ caseFileIds }),
-      }),
-    onSuccess: () => {
-      invalidateAndClear();
-      toast.success(t("toast.markedAwaitingInvoice"));
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : t("toast.markAwaitingInvoiceFailed"));
-    },
-  });
-
-  const bulkActionPending =
-    advanceMutation.isPending ||
-    queueForPvsMutation.isPending ||
-    sendToPvsMutation.isPending ||
-    markReturnedMutation.isPending ||
-    returnToProcessingMutation.isPending ||
-    returnToMedizinControllingMutation.isPending ||
-    markAwaitingInvoiceMutation.isPending;
-
   function withCount(label: string, count: number) {
     return (
       <>
@@ -584,14 +576,6 @@ export function CaseBoardClient({
       </>
     );
   }
-
-  const statusFilterItems: SegmentedItem<CaseFileStatus | "all">[] = [
-    { value: "all", label: withCount(tStatus("all"), statusCounts.all) },
-    ...STATUS_VALUES.map((value) => ({
-      value,
-      label: withCount(tStatus(value), statusCounts[value]),
-    })),
-  ];
 
   const caseTypeFilterItems: SegmentedItem<CaseType | "all">[] = [
     { value: "all", label: withCount(tCaseType("all"), caseTypeCounts.all) },
@@ -616,6 +600,31 @@ export function CaseBoardClient({
   function toggleSelectAll() {
     setSelectedIds(allEligibleSelected ? new Set() : new Set(eligibleIds));
     setSelectionSpansAllPages(false);
+  }
+
+  function openRow(caseFile: CaseFile) {
+    setEditingCaseFile(caseFile);
+    setSheetOpen(true);
+  }
+
+  // Row keyboard navigation. Ignored when the key comes from a control inside
+  // the row (checkbox, action buttons) so those keep their own behaviour.
+  function handleRowKeyDown(event: React.KeyboardEvent<HTMLTableRowElement>, caseFile: CaseFile) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const sibling =
+        event.key === "ArrowDown"
+          ? event.currentTarget.nextElementSibling
+          : event.currentTarget.previousElementSibling;
+      (sibling as HTMLElement | null)?.focus();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      openRow(caseFile);
+    } else if (event.key === " " && canCreate && !showArchived) {
+      event.preventDefault();
+      toggleRow(caseFile.id);
+    }
   }
 
   function toggleRow(id: string) {
@@ -648,109 +657,114 @@ export function CaseBoardClient({
         </div>
         <div className="flex items-center gap-2">
           {canCreate ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              shape="pill"
-              onClick={toggleShowArchived}
-            >
-              {showArchived ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              {showArchived ? t("hideArchivedToggle") : t("showArchivedToggle")}
-            </Button>
-          ) : null}
-          {canCreate ? (
-            <Button
-              size="sm"
-              shape="pill"
-              onClick={openCreateSheet}
-              className="hidden md:inline-flex"
-            >
-              <Plus className="h-4 w-4" />
-              {t("newCaseFile")}
-            </Button>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="sm"
+                    shape="pill"
+                    onClick={openCreateSheet}
+                    className="hidden md:inline-flex"
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t("newCaseFile")}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {t("newCaseFileShortcut")} <kbd className="font-mono">N</kbd>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           ) : null}
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-        <StatTile
-          label={t("stats.total")}
-          tone="inverse"
-          icon={FileStack}
-          value={statusCounts.all}
-          className="col-span-2 lg:col-span-3 xl:col-span-1 xl:row-span-2 xl:[&>div:nth-child(2)]:text-5xl"
-        />
-        <StatTile label={tStatus("needs_processing")} icon={Clock} value={statusCounts.needs_processing} />
-        <StatTile
-          label={tStatus("medizin_controlling")}
-          icon={Stethoscope}
-          value={statusCounts.medizin_controlling}
-        />
-        <StatTile label={tStatus("queued_for_pvs")} icon={ListChecks} value={statusCounts.queued_for_pvs} />
-        <StatTile label={tStatus("sent_to_pvs")} icon={Send} value={statusCounts.sent_to_pvs} />
-        <StatTile
-          label={tStatus("awaiting_invoice")}
-          icon={Receipt}
-          value={statusCounts.awaiting_invoice}
-        />
-        <StatTile label={tStatus("done")} icon={CheckCircle2} value={statusCounts.done} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               value={search}
               onChange={(event) => handleSearchChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") event.currentTarget.blur();
+              }}
               placeholder={t("searchPlaceholder")}
-              className="pl-9"
+              className="pl-9 pr-9"
             />
+            {search ? null : (
+              <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:block">
+                /
+              </kbd>
+            )}
           </div>
-          <div className="flex min-w-56 items-center gap-1.5 sm:flex-none">
-            <DatePicker
-              className="min-w-0 flex-1 sm:w-36 sm:flex-none"
-              value={submittedFrom}
-              onChange={handleSubmittedFromChange}
-              placeholder={t("submittedFromPlaceholder")}
-              aria-label={t("submittedFromAriaLabel")}
-            />
-            <span className="text-muted-foreground">–</span>
-            <DatePicker
-              className="min-w-0 flex-1 sm:w-36 sm:flex-none"
-              value={submittedTo}
-              onChange={handleSubmittedToChange}
-              placeholder={t("submittedToPlaceholder")}
-              aria-label={t("submittedToAriaLabel")}
-            />
-            {submittedFrom || submittedTo ? (
+          <Segmented
+            label={t("caseTypeFilterLabel")}
+            items={caseTypeFilterItems}
+            value={caseTypeFilter}
+            onValueChange={handleCaseTypeFilterChange}
+            size="sm"
+            className="sm:flex-nowrap"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+          <BoardFiltersPopover
+            activeCount={activeFilterCount}
+            submittedFrom={submittedFrom}
+            submittedTo={submittedTo}
+            onSubmittedFromChange={handleSubmittedFromChange}
+            onSubmittedToChange={handleSubmittedToChange}
+            sortedByCreated={sortKey === "createdAt"}
+            sortDir={sortDir}
+            onToggleSortCreated={() => toggleSort("createdAt")}
+          />
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={returnedOnly ? "soft" : "outline"}
+              shape="pill"
+              aria-pressed={returnedOnly}
+              onClick={toggleReturnedOnly}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {t("returnedOnlyToggle")}
+            </Button>
+            {canCreate ? (
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("clearSubmittedRange")}
-                onClick={clearSubmittedRange}
+                variant={showArchived ? "soft" : "outline"}
+                shape="pill"
+                aria-pressed={showArchived}
+                onClick={toggleShowArchived}
               >
-                <X className="h-4 w-4" />
+                <Archive className="h-4 w-4" />
+                {t("archivedToggle")}
               </Button>
             ) : null}
           </div>
+          </div>
         </div>
-        <Segmented
+        <StatusChips
           label={t("statusFilterLabel")}
-          items={statusFilterItems}
+          counts={statusCounts}
           value={statusFilter}
-          onValueChange={handleStatusFilterChange}
-          size="sm"
+          onChange={handleStatusFilterChange}
         />
-        <Segmented
-          label={t("caseTypeFilterLabel")}
-          items={caseTypeFilterItems}
-          value={caseTypeFilter}
-          onValueChange={handleCaseTypeFilterChange}
-          size="sm"
-        />
+        {activeFilterCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {submittedFrom || submittedTo ? (
+              <FilterChip
+                label={t("filtersPopover.submittedChip", {
+                  range: `${submittedFrom ? formatDateShort(submittedFrom, locale) : "…"} – ${
+                    submittedTo ? formatDateShort(submittedTo, locale) : "…"
+                  }`,
+                })}
+                removeLabel={t("clearSubmittedRange")}
+                onRemove={clearSubmittedRange}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       {canOfferSelectAllMatching ? (
@@ -773,7 +787,19 @@ export function CaseBoardClient({
         </div>
       ) : null}
 
-      {!caseFilesQuery.isLoading && caseFiles.length === 0 ? (
+      {!caseFilesQuery.isLoading && caseFiles.length === 0 && (hasActiveFilters || page > 1) ? (
+        <EmptyState
+          icon={Search}
+          title={t("noMatches.title")}
+          description={t("noMatches.description")}
+          action={
+            <Button variant="outline" onClick={resetFilters}>
+              <X className="h-4 w-4" />
+              {t("noMatches.reset")}
+            </Button>
+          }
+        />
+      ) : !caseFilesQuery.isLoading && caseFiles.length === 0 ? (
         <EmptyState
           icon={FileStack}
           title={showArchived ? t("archivedEmpty.title") : t("empty.title")}
@@ -788,6 +814,23 @@ export function CaseBoardClient({
           }
         />
       ) : (
+        <>
+        <div className="flex flex-col gap-2 md:hidden">
+          {caseFiles.map((caseFile) => (
+            <CaseFileCard
+              key={caseFile.id}
+              workspaceId={workspaceId}
+              caseFile={caseFile}
+              selected={selectedIds.has(caseFile.id)}
+              canSelect={canCreate && !showArchived}
+              canAct={canCreate}
+              onToggle={() => toggleRow(caseFile.id)}
+              onOpen={() => openRow(caseFile)}
+            />
+          ))}
+        </div>
+        <div className="hidden md:block">
+        <TooltipProvider>
         <Table>
           <TableHeader>
             <TableRow>
@@ -829,27 +872,26 @@ export function CaseBoardClient({
               <SortableHead
                 active={sortKey === "lastStatusChangeAt"}
                 dir={sortDir}
-                label={t("table.lastStatusChangeAt")}
+                label={t("table.updated")}
                 onClick={() => toggleSort("lastStatusChangeAt")}
               />
-              <SortableHead
-                active={sortKey === "createdAt"}
-                dir={sortDir}
-                label={t("table.addedOn")}
-                onClick={() => toggleSort("createdAt")}
-              />
-              <TableHead>{t("table.comments")}</TableHead>
+              <TableHead className="w-10">
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden />
+                <span className="sr-only">{t("table.comments")}</span>
+              </TableHead>
+              <TableHead className="sticky right-0 bg-background">
+                <span className="sr-only">{t("table.actions")}</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {caseFiles.map((caseFile) => (
               <TableRow
                 key={caseFile.id}
-                className="cursor-pointer"
-                onClick={() => {
-                  setEditingCaseFile(caseFile);
-                  setSheetOpen(true);
-                }}
+                className="cursor-pointer focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                tabIndex={0}
+                onClick={() => openRow(caseFile)}
+                onKeyDown={(event) => handleRowKeyDown(event, caseFile)}
               >
                 <TableCell onClick={(event) => event.stopPropagation()}>
                   {canCreate && !showArchived ? (
@@ -887,11 +929,20 @@ export function CaseBoardClient({
                     ) : null}
                   </div>
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {formatDateTime(caseFile.lastStatusChangeAt, locale)}
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {formatDateTime(caseFile.createdAt, locale)}
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span>{formatRelativeTime(caseFile.lastStatusChangeAt, locale)}</span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div>
+                        {t("table.updatedTooltipChanged")}: {formatDateTime(caseFile.lastStatusChangeAt, locale)}
+                      </div>
+                      <div>
+                        {t("table.updatedTooltipAdded")}: {formatDateTime(caseFile.createdAt, locale)}
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
                 </TableCell>
                 <TableCell>
                   {caseFile.commentCount > 0 ? (
@@ -901,10 +952,16 @@ export function CaseBoardClient({
                     </span>
                   ) : null}
                 </TableCell>
+                <TableCell className="sticky right-0 bg-background text-right shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.08)]">
+                  <CaseStatusActions workspaceId={workspaceId} caseFile={caseFile} canAct={canCreate} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
+        </TooltipProvider>
+        </div>
+        </>
       )}
 
       {caseFiles.length > 0 ? (
@@ -920,7 +977,7 @@ export function CaseBoardClient({
               variant="outline"
               size="sm"
               shape="pill"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => setPage(Math.max(1, page - 1))}
               disabled={page === 1 || caseFilesQuery.isFetching}
             >
               <ChevronLeft className="h-4 w-4" />
@@ -930,7 +987,7 @@ export function CaseBoardClient({
               variant="outline"
               size="sm"
               shape="pill"
-              onClick={() => setPage((current) => (page < totalPages ? current + 1 : current))}
+              onClick={() => setPage(page < totalPages ? page + 1 : page)}
               disabled={page >= totalPages || caseFilesQuery.isFetching}
             >
               {t("pagination.next")}
@@ -949,15 +1006,14 @@ export function CaseBoardClient({
           setSelectedIds(new Set());
           setSelectionSpansAllPages(false);
         }}
-        onAdvance={() => advanceMutation.mutate([...selectedIds])}
-        onQueueForPvs={() => queueForPvsMutation.mutate([...selectedIds])}
-        onSendToPvs={() => sendToPvsMutation.mutate([...selectedIds])}
-        onMarkReturned={() => markReturnedMutation.mutate([...selectedIds])}
-        onReturnToProcessing={() => returnToProcessingMutation.mutate([...selectedIds])}
-        onReturnToMedizinControlling={() =>
-          returnToMedizinControllingMutation.mutate([...selectedIds])
-        }
-        onMarkAwaitingInvoice={() => markAwaitingInvoiceMutation.mutate([...selectedIds])}
+        onAdvance={() => runBulk("advance")}
+        onQueueForPvs={() => runBulk("queueForPvs")}
+        onSendToPvs={() => runBulk("sendToPvs")}
+        onMarkReturned={() => runBulk("markReturned")}
+        onReturnToProcessing={() => runBulk("returnToProcessing")}
+        onReturnToMedizinControlling={() => runBulk("returnToMedizinControlling")}
+        onMarkAwaitingInvoice={() => runBulk("markAwaitingInvoice")}
+        onReturnToSentToPvs={() => runBulk("returnToSentToPvs")}
         exportableCount={exportableCount}
         isExporting={exportPdfMutation.isPending}
         onExportPdf={() =>

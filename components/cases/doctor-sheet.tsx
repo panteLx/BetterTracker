@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -25,6 +26,7 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
   const [phone, setPhone] = useState("");
   const [fax, setFax] = useState("");
   const [email, setEmail] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Re-seed on open, adjusting state during render as case-file-sheet.tsx does.
   const [wasOpen, setWasOpen] = useState(open);
@@ -100,18 +102,28 @@ export function DoctorSheet({ open, onOpenChange, doctor }: DoctorSheetProps) {
           </form>
 
           {doctor ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm(t("confirmDelete"))) deleteMutation.mutate();
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-              {t("delete")}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={deleteMutation.isPending}
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t("delete")}
+              </Button>
+              <ConfirmDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title={t("delete")}
+                description={t("confirmDelete")}
+                confirmLabel={t("delete")}
+                destructive
+                isPending={deleteMutation.isPending}
+                onConfirm={() => deleteMutation.mutate(undefined, { onSettled: () => setConfirmDelete(false) })}
+              />
+            </>
           ) : null}
         </div>
       </SheetContent>

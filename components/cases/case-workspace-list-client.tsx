@@ -139,9 +139,9 @@ export function CaseWorkspaceListClient() {
           }
         />
       ) : (
-        <div className="space-y-1.5">
+        <div className="space-y-2.5">
           {workspaces.map((workspace) => (
-            <Link key={workspace.id} href={`/cases/${workspace.id}`}>
+            <Link key={workspace.id} href={`/cases/${workspace.id}`} className="block">
               <ListRow
                 leading={<EntityIcon color={workspace.color} label={workspace.name} />}
                 title={workspace.name}

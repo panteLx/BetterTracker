@@ -2,6 +2,8 @@
   "nav": {
     "board": "Overview",
     "todos": "To-dos",
+    "pvsSubmissions": "PVS submissions",
+    "invoices": "Invoices",
     "submissions": "Submissions",
     "ops": "OPS",
     "pathology": "Pathology",
@@ -50,6 +52,7 @@
   },
   "board": {
     "archivedBadge": "Archived (read-only)",
+    "newCaseFileShortcut": "Shortcut:",
     "newCaseFile": "New case file",
     "searchPlaceholder": "Search patient, file number or case ID…",
     "statusFilterLabel": "Filter by status",
@@ -61,6 +64,13 @@
     "clearSubmittedRange": "Clear submitted date range",
     "selectAllAria": "Select all eligible case files",
     "selectRowAria": "Select case file for {name}",
+    "archivedToggle": "Archived",
+    "returnedOnlyToggle": "Returned only",
+    "noMatches": {
+      "title": "No matches",
+      "description": "No case files match these filters.",
+      "reset": "Reset filters"
+    },
     "showArchivedToggle": "Show archived case files",
     "hideArchivedToggle": "Hide archived case files",
     "empty": {
@@ -72,6 +82,7 @@
       "description": "Archived case files will appear here."
     },
     "table": {
+      "actions": "Actions",
       "patientName": "Patient",
       "fileNumber": "Case/file number",
       "dateOfBirth": "Date of birth",
@@ -80,9 +91,16 @@
       "lastStatusChangeAt": "Last status change",
       "addedOn": "Added on",
       "comments": "Comments",
-      "returnedBadge": "{count}× returned"
+      "returnedBadge": "{count}× returned",
+      "updated": "Updated",
+      "updatedTooltipChanged": "Last status change",
+      "updatedTooltipAdded": "Added"
     },
     "bulkBar": {
+      "advanceShort": "To controlling",
+      "returnToSentToPvs": "Back to sent to PVS",
+      "returningToSentToPvs": "Moving back…",
+      "moreActions": "More actions",
       "selectedCount": "{count} selected",
       "clear": "Clear selection",
       "advanceToMedizinControlling": "Send to medical controlling",
@@ -104,6 +122,11 @@
       "markingAwaitingInvoice": "Marking…"
     },
     "toast": {
+      "returnedToSentToPvs": "Moved back to sent to PVS.",
+      "returnToSentToPvsFailed": "Could not move back to sent to PVS.",
+      "caseNotFound": "Case file not found.",
+      "selectionCleared": "Selection cleared.",
+      "undo": "Undo",
       "advanced": "Sent to medical controlling.",
       "advanceFailed": "Could not send to medical controlling.",
       "queuedForPvs": "Marked as queued for PVS.",
@@ -132,9 +155,24 @@
       "pageSelected": "{count} selected on this page.",
       "selectAll": "Select all {count} matching case files",
       "loading": "Loading…"
+    },
+    "filtersPopover": {
+      "button": "Filters",
+      "caseType": "Case type",
+      "submitted": "Submitted",
+      "sort": "Sort",
+      "sortCreated": "By date added",
+      "removeFilter": "Remove filter",
+      "submittedChip": "Submitted {range}"
     }
   },
   "caseFileForm": {
+    "saveAndNext": "Save & next",
+    "tabs": {
+      "details": "Details",
+      "history": "History",
+      "comments": "Comments"
+    },
     "copyId": "Copy case ID",
     "idCopied": "Case ID copied",
     "invoiceLabel": "Invoice",
@@ -154,10 +192,10 @@
     "saving": "Saving…",
     "save": "Save",
     "create": "Create",
-    "confirmDelete": "Really delete this case file?",
+    "confirmDelete": "Really delete this case file? This cannot be undone.",
     "delete": "Delete case file",
     "archive": "Archive",
-    "confirmArchive": "Archive this case file? It will be hidden but kept.",
+    "confirmArchive": "Archive this case file? It is hidden from the board and read-only while archived. You can restore it at any time.",
     "unarchive": "Restore",
     "archivedNotice": "This case file is archived and read-only.",
     "statusHistoryTitle": "Status history",
@@ -190,14 +228,11 @@
     "empty": "No status changes yet.",
     "unknownActor": "Unknown"
   },
-  "submissions": {
-    "title": "Submissions",
-    "tabs": {
-      "batches": "PVS submissions",
-      "invoices": "Invoices"
-    }
-  },
   "batches": {
+    "searchPlaceholder": "Search patient or file number",
+    "searchAria": "Search submissions",
+    "noMatches": "No submissions match \"{query}\".",
+    "moreActions": "More actions",
     "title": "PVS submissions",
     "empty": {
       "title": "No submissions yet",
@@ -288,9 +323,10 @@
     "search": "Search",
     "title": "Command Palette",
     "description": "Search for a command to run...",
-    "placeholder": "Search pages or actions…",
+    "placeholder": "Search case files, pages or actions…",
     "noResults": "No results found.",
     "groupNavigation": "Navigation",
+    "groupCaseFiles": "Case files",
     "groupActions": "Actions",
     "newCaseFile": "New case file",
     "newWorkspace": "New workspace",
@@ -299,6 +335,10 @@
       "board": "Overview",
       "todos": "To-dos",
       "submissions": "Submissions",
+      "invoices": "Invoices",
+      "ops": "OPS",
+      "pathology": "Pathology",
+      "doctors": "Doctors",
       "settings": "Settings"
     }
   },
@@ -322,6 +362,13 @@
     "addItem": "Add to-do",
     "deleteItem": "Delete to-do",
     "dragHandleAria": "Drag to reorder",
+    "moveMenuAria": "Move or manage \"{body}\"",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "moveToColumn": "Move to column",
+    "columnActions": "Column actions",
+    "moveColumnLeft": "Move left",
+    "moveColumnRight": "Move right",
     "openItemDetails": "Open details for \"{body}\"",
     "itemDetailsTitle": "Edit to-do",
     "bodyLabel": "Title",
@@ -440,7 +487,8 @@
     "noResults": "No results.",
     "noData": {
       "title": "No data uploaded yet",
-      "description": "An admin needs to upload Anhang 2 and the Hybrid-DRG list first."
+      "description": "An admin needs to upload Anhang 2 and the Hybrid-DRG list first.",
+      "adminDescription": "Upload Anhang 2 and the Hybrid-DRG list below to enable the lookup."
     },
     "noHybridList": "The Hybrid-DRG list is missing, so Hybrid-DRG status cannot be checked.",
     "aop": {

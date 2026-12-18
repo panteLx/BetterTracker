@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   caseFiles,
@@ -81,16 +81,52 @@ export async function sendCaseFilesToPvs(
 
 export async function listPvsSubmissionBatches(
   workspaceId: string,
-  options?: { isHidden?: boolean }
+  options?: { isHidden?: boolean; q?: string }
 ) {
   const isHidden = options?.isHidden ?? false;
-  const batches = await db
+  const needle = options?.q?.trim().toLowerCase() ?? "";
+  const allBatches = await db
     .select()
     .from(pvsSubmissionBatches)
     .where(
       and(eq(pvsSubmissionBatches.workspaceId, workspaceId), eq(pvsSubmissionBatches.isHidden, isHidden))
     )
     .orderBy(sql`${pvsSubmissionBatches.submittedOn} desc`, sql`${pvsSubmissionBatches.createdAt} desc`);
+
+  if (allBatches.length === 0) {
+    return [];
+  }
+
+  const patientRows = await db
+    .select({
+      batchId: caseFileSubmissions.batchId,
+      patientName: caseFiles.patientName,
+      fileNumber: caseFiles.fileNumber,
+    })
+    .from(caseFileSubmissions)
+    .innerJoin(caseFiles, eq(caseFiles.id, caseFileSubmissions.caseFileId))
+    .where(
+      inArray(
+        caseFileSubmissions.batchId,
+        allBatches.map((batch) => batch.id)
+      )
+    )
+    .orderBy(asc(caseFiles.patientName));
+
+  const matches = (row: { patientName: string; fileNumber: string }) =>
+    row.patientName.toLowerCase().includes(needle) || row.fileNumber.toLowerCase().includes(needle);
+  const previewByBatch = new Map<string, string[]>();
+  const matchedBatchIds = new Set<string>();
+  for (const row of patientRows) {
+    if (needle && matches(row)) matchedBatchIds.add(row.batchId);
+  }
+  for (const row of patientRows) {
+    const names = previewByBatch.get(row.batchId) ?? [];
+    // With a search term the preview shows the matching patients first.
+    if (!needle || matches(row)) names.push(row.patientName);
+    previewByBatch.set(row.batchId, names);
+  }
+  const batches = needle ? allBatches.filter((batch) => matchedBatchIds.has(batch.id)) : allBatches;
 
   if (batches.length === 0) {
     return [];
@@ -123,7 +159,7 @@ export async function listPvsSubmissionBatches(
         caseTypeCounts[row.caseType as CaseType] = row.count;
       }
     }
-    return { ...batch, caseTypeCounts };
+    return { ...batch, caseTypeCounts, previewNames: (previewByBatch.get(batch.id) ?? []).slice(0, 3) };
   });
 }
 

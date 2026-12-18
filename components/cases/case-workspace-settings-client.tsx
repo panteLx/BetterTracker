@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Archive, Download, RotateCcw, Trash2, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EntityIcon } from "@/components/ui/entity-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,8 @@ export function CaseWorkspaceSettingsClient({ workspaceId }: { workspaceId: stri
   const router = useRouter();
   const queryClient = useQueryClient();
   const [memberSearch, setMemberSearch] = useState("");
+  const [confirmDeleteWorkspace, setConfirmDeleteWorkspace] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<string | null>(null);
   const [newMemberPermission, setNewMemberPermission] = useState<"admin" | "write" | "read">(
     "write"
   );
@@ -315,17 +318,27 @@ export function CaseWorkspaceSettingsClient({ workspaceId }: { workspaceId: stri
                     variant="outline"
                     className="w-full border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     disabled={hideWorkspaceMutation.isPending}
-                    onClick={() => {
-                      if (window.confirm(t("confirm.deleteWorkspace", { name: workspace.name }))) {
-                        hideWorkspaceMutation.mutate();
-                      }
-                    }}
+                    onClick={() => setConfirmDeleteWorkspace(true)}
                   >
                     <Trash2 className="h-4 w-4" />
                     {hideWorkspaceMutation.isPending
                       ? t("dangerZone.deleting")
                       : t("dangerZone.delete")}
                   </Button>
+                  <ConfirmDialog
+                    open={confirmDeleteWorkspace}
+                    onOpenChange={setConfirmDeleteWorkspace}
+                    title={t("dangerZone.delete")}
+                    description={t("confirm.deleteWorkspace", { name: workspace.name })}
+                    confirmLabel={t("dangerZone.delete")}
+                    destructive
+                    isPending={hideWorkspaceMutation.isPending}
+                    onConfirm={() =>
+                      hideWorkspaceMutation.mutate(undefined, {
+                        onSettled: () => setConfirmDeleteWorkspace(false),
+                      })
+                    }
+                  />
                   <p className="mt-1.5 text-xs text-muted-foreground">{t("dangerZone.note")}</p>
                 </div>
               </div>
@@ -431,21 +444,31 @@ export function CaseWorkspaceSettingsClient({ workspaceId }: { workspaceId: stri
                   }
                   actions={
                     member.permission !== "owner" ? (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        shape="pill"
-                        title={t("members.remove")}
-                        className="text-expense hover:bg-expense-muted hover:text-expense"
-                        disabled={removeMemberMutation.isPending}
-                        onClick={() => {
-                          if (window.confirm(t("confirm.removeMember", { email: member.userEmail }))) {
-                            removeMemberMutation.mutate(member.id);
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          shape="pill"
+                          title={t("members.remove")}
+                          className="text-expense hover:bg-expense-muted hover:text-expense"
+                          disabled={removeMemberMutation.isPending}
+                          onClick={() => setMemberToRemove(member.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <ConfirmDialog
+                          open={memberToRemove === member.id}
+                          onOpenChange={(open) => !open && setMemberToRemove(null)}
+                          title={t("members.remove")}
+                          description={t("confirm.removeMember", { email: member.userEmail })}
+                          confirmLabel={t("members.remove")}
+                          destructive
+                          isPending={removeMemberMutation.isPending}
+                          onConfirm={() =>
+                            removeMemberMutation.mutate(member.id, { onSettled: () => setMemberToRemove(null) })
                           }
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                        />
+                      </>
                     ) : null
                   }
                 />

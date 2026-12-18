@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Contact,
   FileStack,
+  FileText,
   FolderClock,
   ListChecks,
   Microscope,
@@ -41,17 +42,53 @@ type CasesHeaderProps = {
   workspaceId?: string;
 };
 
-export function workspaceNavItems(workspaceId: string) {
+export type NavGroupKey = "submissions" | "lookup";
+
+type WorkspaceNavKey =
+  | "board"
+  | "todos"
+  | "submissions"
+  | "invoices"
+  | "ops"
+  | "pathology"
+  | "doctors"
+  | "settings";
+
+export type WorkspaceNavItem = {
+  href: string;
+  key: WorkspaceNavKey;
+  /** Label key inside the group menu, when it differs from `key`. */
+  menuKey?: "pvsSubmissions";
+  icon: typeof ClipboardList;
+  exact: boolean;
+  group?: NavGroupKey;
+};
+
+export function workspaceNavItems(workspaceId: string): WorkspaceNavItem[] {
   return [
-    { href: `/cases/${workspaceId}`, key: "board" as const, icon: ClipboardList, exact: true },
-    { href: `/cases/${workspaceId}/todos`, key: "todos" as const, icon: ListChecks, exact: false },
-    { href: `/cases/${workspaceId}/submissions`, key: "submissions" as const, icon: FolderClock, exact: false },
-    { href: `/cases/${workspaceId}/ops`, key: "ops" as const, icon: Search, exact: false },
-    { href: `/cases/${workspaceId}/pathology`, key: "pathology" as const, icon: Microscope, exact: false },
-    { href: `/cases/${workspaceId}/doctors`, key: "doctors" as const, icon: Contact, exact: false },
-    { href: `/cases/${workspaceId}/settings`, key: "settings" as const, icon: Settings, exact: false },
+    { href: `/cases/${workspaceId}`, key: "board", icon: ClipboardList, exact: true },
+    { href: `/cases/${workspaceId}/todos`, key: "todos", icon: ListChecks, exact: false },
+    {
+      href: `/cases/${workspaceId}/submissions`,
+      key: "submissions",
+      menuKey: "pvsSubmissions",
+      icon: FolderClock,
+      exact: false,
+      group: "submissions",
+    },
+    { href: `/cases/${workspaceId}/invoices`, key: "invoices", icon: FileText, exact: false, group: "submissions" },
+    { href: `/cases/${workspaceId}/ops`, key: "ops", icon: Search, exact: false, group: "lookup" },
+    { href: `/cases/${workspaceId}/pathology`, key: "pathology", icon: Microscope, exact: false, group: "lookup" },
+    { href: `/cases/${workspaceId}/doctors`, key: "doctors", icon: Contact, exact: false, group: "lookup" },
+    { href: `/cases/${workspaceId}/settings`, key: "settings", icon: Settings, exact: false },
   ];
 }
+
+/** Slot label and icon of each group, shared by the header and the phone bar. */
+export const NAV_GROUPS: Record<NavGroupKey, { labelKey: "submissions" | "lookup"; icon: typeof ClipboardList }> = {
+  submissions: { labelKey: "submissions", icon: FolderClock },
+  lookup: { labelKey: "lookup", icon: BookSearch },
+};
 
 export function isWorkspaceNavItemActive(
   pathname: string,
@@ -60,9 +97,9 @@ export function isWorkspaceNavItemActive(
   return item.exact ? pathname === item.href : pathname.startsWith(item.href);
 }
 
-/** Reference pages that share one "lookup" slot in both the header and the phone bar. */
-export function isLookupNavItem(item: { key: string }) {
-  return item.key === "ops" || item.key === "pathology" || item.key === "doctors";
+/** Pages that share one slot (submissions + invoices, the lookup pages) in both the header and the phone bar. */
+export function isGroupedNavItem(item: WorkspaceNavItem) {
+  return item.group !== undefined;
 }
 
 /**
@@ -76,21 +113,22 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
   const t = useTranslations("Nav");
   const navT = useTranslations("Cases.nav");
   const navItems = workspaceId ? workspaceNavItems(workspaceId) : [];
-  const lookupItems = navItems.filter(isLookupNavItem);
-  const lookupActive = lookupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
 
-  function renderLookup() {
+  function renderGroup(group: NavGroupKey) {
+    const groupItems = navItems.filter((item) => item.group === group);
+    const groupActive = groupItems.some((item) => isWorkspaceNavItemActive(pathname, item));
+    const { labelKey, icon: GroupIcon } = NAV_GROUPS[group];
     return (
-      <DropdownMenu key="lookup">
+      <DropdownMenu key={group}>
         <DropdownMenuTrigger
-          title={navT("lookup")}
-          className={segmentedItemClass({ variant: "track", size: "sm", active: lookupActive })}
+          title={navT(labelKey)}
+          className={segmentedItemClass({ variant: "track", size: "sm", active: groupActive })}
         >
-          <BookSearch className="h-3.5 w-3.5" />
-          <span className={lookupActive ? undefined : "sr-only xl:not-sr-only"}>{navT("lookup")}</span>
+          <GroupIcon className="h-3.5 w-3.5" />
+          <span className={groupActive ? undefined : "sr-only xl:not-sr-only"}>{navT(labelKey)}</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" className="w-44">
-          {lookupItems.map((item) => {
+          {groupItems.map((item) => {
             const Icon = item.icon;
             const active = isWorkspaceNavItemActive(pathname, item);
             return (
@@ -101,7 +139,7 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
                   className={cn(active && "bg-accent")}
                 >
                   <Icon className="mr-2 h-4 w-4" />
-                  {navT(item.key)}
+                  {navT(item.menuKey ?? item.key)}
                 </Link>
               </DropdownMenuItem>
             );
@@ -114,7 +152,7 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
       <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6">
-        <Link href="/cases" className="flex shrink-0 items-center gap-2.5">
+        <Link href="/cases?all=1" className="flex shrink-0 items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <FileStack className="h-4 w-4" />
           </span>
@@ -132,9 +170,11 @@ export function CasesHeader({ user, workspaceId }: CasesHeaderProps) {
             )}
           >
             {navItems.map((item) => {
-              if (isLookupNavItem(item)) {
+              if (item.group) {
                 // The group takes the place of its first member.
-                return item === lookupItems[0] ? renderLookup() : null;
+                return navItems.find((candidate) => candidate.group === item.group) === item
+                  ? renderGroup(item.group)
+                  : null;
               }
 
               const Icon = item.icon;

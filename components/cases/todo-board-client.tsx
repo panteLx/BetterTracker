@@ -8,6 +8,9 @@ import {
   Archive,
   ArchiveRestore,
   ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
   CalendarClock,
   Eye,
   EyeOff,
@@ -15,6 +18,7 @@ import {
   GripVertical,
   ListChecks,
   MessageSquare,
+  MoreHorizontal,
   Plus,
   Trash2,
   UserRound,
@@ -22,6 +26,15 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LetterCheckStrip } from "@/components/cases/letter-check-strip";
@@ -121,6 +134,10 @@ function TodoCard({
   canEdit,
   members,
   isDragging,
+  itemIndex,
+  itemCount,
+  moveTargets,
+  onMove,
   onDragStart,
   onDragEnd,
 }: {
@@ -130,6 +147,10 @@ function TodoCard({
   canEdit: boolean;
   members: AssignableMember[];
   isDragging: boolean;
+  itemIndex: number;
+  itemCount: number;
+  moveTargets: TodoList[];
+  onMove: (targetListId: string, position: number) => void;
   onDragStart: (height: number) => void;
   onDragEnd: () => void;
 }) {
@@ -191,11 +212,54 @@ function TodoCard({
           {item.body}
         </button>
         {canEdit ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 text-muted-foreground focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                aria-label={t("moveMenuAria", { body: item.body })}
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {itemIndex > 0 ? (
+                <DropdownMenuItem onSelect={() => onMove(list.id, itemIndex - 1)}>
+                  <ArrowUp className="h-4 w-4" />
+                  {t("moveUp")}
+                </DropdownMenuItem>
+              ) : null}
+              {itemIndex < itemCount - 1 ? (
+                <DropdownMenuItem onSelect={() => onMove(list.id, itemIndex + 1)}>
+                  <ArrowDown className="h-4 w-4" />
+                  {t("moveDown")}
+                </DropdownMenuItem>
+              ) : null}
+              {moveTargets.length > 0 ? (
+                <>
+                  {itemCount > 1 ? <DropdownMenuSeparator /> : null}
+                  <DropdownMenuLabel>{t("moveToColumn")}</DropdownMenuLabel>
+                  {moveTargets.map((target) => (
+                    <DropdownMenuItem
+                      key={target.id}
+                      onSelect={() => onMove(target.id, target.items.length)}
+                    >
+                      {target.name}
+                    </DropdownMenuItem>
+                  ))}
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+        {canEdit ? (
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="shrink-0 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+            className="shrink-0 text-muted-foreground hover:text-destructive focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
             disabled={deleteItemMutation.isPending}
             onClick={() => deleteItemMutation.mutate()}
             aria-label={t("deleteItem")}
@@ -273,11 +337,21 @@ function KanbanColumn({
   isColumnDragging,
   onColumnDragStart,
   onColumnDragEnd,
+  columnIndex,
+  columnCount,
+  allLists,
+  onMoveColumn,
+  onMoveItem,
 }: {
   workspaceId: string;
   list: TodoList;
   canEdit: boolean;
   members: AssignableMember[];
+  columnIndex: number;
+  columnCount: number;
+  allLists: TodoList[];
+  onMoveColumn: (listId: string, delta: -1 | 1) => void;
+  onMoveItem: (sourceListId: string, itemId: string, targetListId: string, position: number) => void;
   itemDrag: ItemDragState;
   itemDropTarget: ItemDropTarget;
   onCardDragStart: (itemId: string, sourceListId: string, height: number) => void;
@@ -291,6 +365,7 @@ function KanbanColumn({
   const t = useTranslations("Cases.todos");
   const queryClient = useQueryClient();
   const archived = list.isArchived;
+  const [confirm, setConfirm] = useState<"archive" | "delete" | null>(null);
   const columnRootRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(list.name);
@@ -483,37 +558,65 @@ function KanbanColumn({
                 <ArchiveRestore className="h-4 w-4" />
               </Button>
             ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 text-muted-foreground"
-                disabled={setArchivedMutation.isPending}
-                onClick={() => {
-                  if (window.confirm(t("confirmArchiveList"))) {
-                    setArchivedMutation.mutate(true);
-                  }
-                }}
-                aria-label={t("archiveList")}
-              >
-                <Archive className="h-4 w-4" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="shrink-0 text-muted-foreground"
+                    aria-label={t("columnActions")}
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {allowColumnReorder && columnIndex > 0 ? (
+                    <DropdownMenuItem onSelect={() => onMoveColumn(list.id, -1)}>
+                      <ChevronLeft className="h-4 w-4" />
+                      {t("moveColumnLeft")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {allowColumnReorder && columnIndex < columnCount - 1 ? (
+                    <DropdownMenuItem onSelect={() => onMoveColumn(list.id, 1)}>
+                      <ChevronRight className="h-4 w-4" />
+                      {t("moveColumnRight")}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {columnCount > 1 ? <DropdownMenuSeparator /> : null}
+                  <DropdownMenuItem onSelect={() => setConfirm("archive")}>
+                    <Archive className="h-4 w-4" />
+                    {t("archiveList")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-destructive focus:text-destructive"
+                    onSelect={() => setConfirm("delete")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {t("deleteList")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 text-muted-foreground hover:text-destructive"
-              disabled={deleteListMutation.isPending}
-              onClick={() => {
-                if (window.confirm(t("confirmDeleteList"))) {
-                  deleteListMutation.mutate();
-                }
-              }}
-              aria-label={t("deleteList")}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <ConfirmDialog
+              open={confirm === "archive"}
+              onOpenChange={(open) => !open && setConfirm(null)}
+              title={t("archiveList")}
+              description={t("confirmArchiveList")}
+              confirmLabel={t("archiveList")}
+              isPending={setArchivedMutation.isPending}
+              onConfirm={() => setArchivedMutation.mutate(true, { onSettled: () => setConfirm(null) })}
+            />
+            <ConfirmDialog
+              open={confirm === "delete"}
+              onOpenChange={(open) => !open && setConfirm(null)}
+              title={t("deleteList")}
+              description={t("confirmDeleteList")}
+              confirmLabel={t("deleteList")}
+              destructive
+              isPending={deleteListMutation.isPending}
+              onConfirm={() => deleteListMutation.mutate(undefined, { onSettled: () => setConfirm(null) })}
+            />
           </>
         ) : null}
       </div>
@@ -553,6 +656,12 @@ function KanbanColumn({
                 canEdit={canEditItems}
                 members={members}
                 isDragging={itemDrag?.itemId === row.item.id}
+                itemIndex={list.items.findIndex((candidate) => candidate.id === row.item.id)}
+                itemCount={list.items.length}
+                moveTargets={allLists.filter((candidate) => candidate.id !== list.id)}
+                onMove={(targetListId, position) =>
+                  onMoveItem(list.id, row.item.id, targetListId, position)
+                }
                 onDragStart={(height) => onCardDragStart(row.item.id, list.id, height)}
                 onDragEnd={onItemDragEnd}
               />
@@ -777,6 +886,15 @@ function KanbanBoard({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: listsKey }),
   });
 
+  function moveColumnBy(listId: string, delta: -1 | 1) {
+    const ids = lists.map((list) => list.id);
+    const from = ids.indexOf(listId);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    reorderListsMutation.mutate(ids);
+  }
+
   function resetItemDrag() {
     setItemDrag(null);
     setItemDropTarget(null);
@@ -899,6 +1017,13 @@ function KanbanBoard({
               setColumnDropIndex(null);
             }}
             onColumnDragEnd={resetColumnDrag}
+            columnIndex={lists.findIndex((list) => list.id === row.list.id)}
+            columnCount={lists.length}
+            allLists={lists}
+            onMoveColumn={moveColumnBy}
+            onMoveItem={(sourceListId, itemId, targetListId, position) =>
+              moveItemMutation.mutate({ sourceListId, itemId, targetListId, position })
+            }
           />
         )
       )}

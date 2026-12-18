@@ -2,6 +2,8 @@
   "nav": {
     "board": "Übersicht",
     "todos": "Aufgaben",
+    "pvsSubmissions": "PVS-Übermittlungen",
+    "invoices": "Rechnungen",
     "submissions": "Einsendungen",
     "ops": "OPS",
     "pathology": "Pathologie",
@@ -50,6 +52,7 @@
   },
   "board": {
     "archivedBadge": "Archiviert (schreibgeschützt)",
+    "newCaseFileShortcut": "Tastenkürzel:",
     "newCaseFile": "Neue Akte",
     "searchPlaceholder": "Patient, Fallnummer oder Fall-ID suchen…",
     "statusFilterLabel": "Nach Status filtern",
@@ -61,6 +64,13 @@
     "clearSubmittedRange": "Übermittlungszeitraum entfernen",
     "selectAllAria": "Alle auswählbaren Akten auswählen",
     "selectRowAria": "Akte von {name} auswählen",
+    "archivedToggle": "Archiviert",
+    "returnedOnlyToggle": "Nur zurückgegebene",
+    "noMatches": {
+      "title": "Keine Treffer",
+      "description": "Keine Akten entsprechen diesen Filtern.",
+      "reset": "Filter zurücksetzen"
+    },
     "showArchivedToggle": "Archivierte Akten anzeigen",
     "hideArchivedToggle": "Archivierte Akten verbergen",
     "empty": {
@@ -72,6 +82,7 @@
       "description": "Archivierte Akten erscheinen hier."
     },
     "table": {
+      "actions": "Aktionen",
       "patientName": "Patient",
       "fileNumber": "Fallnummer",
       "dateOfBirth": "Geburtsdatum",
@@ -80,9 +91,16 @@
       "lastStatusChangeAt": "Statusänderung",
       "addedOn": "Hinzugefügt am",
       "comments": "Kommentare",
-      "returnedBadge": "{count}× zurück"
+      "returnedBadge": "{count}× zurück",
+      "updated": "Aktualisiert",
+      "updatedTooltipChanged": "Letzte Statusänderung",
+      "updatedTooltipAdded": "Angelegt"
     },
     "bulkBar": {
+      "advanceShort": "Zum Controlling",
+      "returnToSentToPvs": "Zurück zu „An PVS gesendet“",
+      "returningToSentToPvs": "Wird zurückgesetzt…",
+      "moreActions": "Weitere Aktionen",
       "selectedCount": "{count} ausgewählt",
       "clear": "Auswahl aufheben",
       "advanceToMedizinControlling": "Zum Medizin-Controlling schicken",
@@ -104,6 +122,11 @@
       "markingAwaitingInvoice": "Wird markiert…"
     },
     "toast": {
+      "returnedToSentToPvs": "Zurück zu „An PVS gesendet“ verschoben.",
+      "returnToSentToPvsFailed": "Konnte nicht zurück zu „An PVS gesendet“ verschoben werden.",
+      "caseNotFound": "Akte nicht gefunden.",
+      "selectionCleared": "Auswahl aufgehoben.",
+      "undo": "Rückgängig",
       "advanced": "Zum Medizin-Controlling verschoben.",
       "advanceFailed": "Konnte nicht zum Medizin-Controlling verschoben werden.",
       "queuedForPvs": "Als bereit für PVS markiert.",
@@ -132,9 +155,24 @@
       "pageSelected": "{count} auf dieser Seite ausgewählt.",
       "selectAll": "Alle {count} passenden Akten auswählen",
       "loading": "Wird geladen…"
+    },
+    "filtersPopover": {
+      "button": "Filter",
+      "caseType": "Fallart",
+      "submitted": "Übermittelt",
+      "sort": "Sortierung",
+      "sortCreated": "Nach Anlagedatum",
+      "removeFilter": "Filter entfernen",
+      "submittedChip": "Übermittelt {range}"
     }
   },
   "caseFileForm": {
+    "saveAndNext": "Speichern & nächste",
+    "tabs": {
+      "details": "Details",
+      "history": "Verlauf",
+      "comments": "Kommentare"
+    },
     "copyId": "Fall-ID kopieren",
     "idCopied": "Fall-ID kopiert",
     "invoiceLabel": "Ausgangsrechnung",
@@ -154,10 +192,10 @@
     "saving": "Wird gespeichert…",
     "save": "Speichern",
     "create": "Anlegen",
-    "confirmDelete": "Diese Akte wirklich löschen?",
+    "confirmDelete": "Diese Akte wirklich löschen? Das kann nicht rückgängig gemacht werden.",
     "delete": "Akte löschen",
     "archive": "Archivieren",
-    "confirmArchive": "Diese Akte archivieren? Sie wird ausgeblendet, bleibt aber erhalten.",
+    "confirmArchive": "Diese Akte archivieren? Sie wird aus dem Board ausgeblendet und ist schreibgeschützt, solange sie archiviert ist. Du kannst sie jederzeit wiederherstellen.",
     "unarchive": "Wiederherstellen",
     "archivedNotice": "Diese Akte ist archiviert und schreibgeschützt.",
     "statusHistoryTitle": "Statusverlauf",
@@ -190,14 +228,11 @@
     "empty": "Noch keine Statusänderungen.",
     "unknownActor": "Unbekannt"
   },
-  "submissions": {
-    "title": "Einsendungen",
-    "tabs": {
-      "batches": "PVS-Übermittlungen",
-      "invoices": "Rechnungen"
-    }
-  },
   "batches": {
+    "searchPlaceholder": "Patient oder Aktenzeichen suchen",
+    "searchAria": "Einreichungen durchsuchen",
+    "noMatches": "Keine Einreichungen für „{query}“.",
+    "moreActions": "Weitere Aktionen",
     "title": "PVS-Übermittlungen",
     "empty": {
       "title": "Noch keine Übermittlungen",
@@ -288,9 +323,10 @@
     "search": "Suche",
     "title": "Befehlspalette",
     "description": "Nach einem Befehl suchen, den du ausführen möchtest …",
-    "placeholder": "Seite oder Aktion suchen…",
+    "placeholder": "Akte, Seite oder Aktion suchen…",
     "noResults": "Keine Ergebnisse gefunden.",
     "groupNavigation": "Navigation",
+    "groupCaseFiles": "Akten",
     "groupActions": "Aktionen",
     "newCaseFile": "Neue Akte",
     "newWorkspace": "Neuer Bereich",
@@ -299,6 +335,10 @@
       "board": "Übersicht",
       "todos": "Aufgaben",
       "submissions": "Einsendungen",
+      "invoices": "Rechnungen",
+      "ops": "OPS",
+      "pathology": "Pathologie",
+      "doctors": "Ärzte",
       "settings": "Einstellungen"
     }
   },
@@ -322,6 +362,13 @@
     "addItem": "Aufgabe hinzufügen",
     "deleteItem": "Aufgabe löschen",
     "dragHandleAria": "Zum Verschieben ziehen",
+    "moveMenuAria": "„{body}“ verschieben",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "moveToColumn": "In Spalte verschieben",
+    "columnActions": "Spaltenaktionen",
+    "moveColumnLeft": "Nach links",
+    "moveColumnRight": "Nach rechts",
     "openItemDetails": "Details zu „{body}“ öffnen",
     "itemDetailsTitle": "Aufgabe bearbeiten",
     "bodyLabel": "Titel",
@@ -440,7 +487,8 @@
     "noResults": "Keine Treffer.",
     "noData": {
       "title": "Noch keine Daten hochgeladen",
-      "description": "Ein Admin muss zuerst Anhang 2 und die Hybrid-DRG-Liste hochladen."
+      "description": "Ein Admin muss zuerst Anhang 2 und die Hybrid-DRG-Liste hochladen.",
+      "adminDescription": "Lade unten Anhang 2 und die Hybrid-DRG-Liste hoch, um die Suche zu aktivieren."
     },
     "noHybridList": "Die Hybrid-DRG-Liste fehlt, der Hybrid-DRG-Status kann deshalb nicht geprüft werden.",
     "aop": {

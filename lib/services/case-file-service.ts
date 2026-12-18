@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, like, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, inArray, like, lte, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   caseFileComments,
@@ -43,6 +43,8 @@ export type CaseFileFilters = {
   /** Defaults to false — the board only shows archived case files when
    * explicitly asked for. */
   archived?: boolean;
+  /** Only case files that were returned at least once. */
+  returned?: boolean;
   page?: number;
   sortKey?: CaseFileSortKey;
   sortDir?: CaseFileSortDir;
@@ -102,6 +104,9 @@ function buildConditions(
   }
   if (filters.batchId) {
     conditions.push(eq(caseFiles.submissionBatchId, filters.batchId));
+  }
+  if (filters.returned) {
+    conditions.push(gt(caseFiles.returnCount, 0));
   }
   if (query) {
     const matcher = `%${query}%`;
@@ -497,6 +502,30 @@ export async function bulkMarkAwaitingInvoice(
     .where(and(eq(caseFiles.workspaceId, workspaceId), inArray(caseFiles.id, uniqueIds)));
 
   await Promise.all(uniqueIds.map((id) => recordStatusHistory(id, "awaiting_invoice", actorUserId)));
+
+  return db.select().from(caseFiles).where(inArray(caseFiles.id, uniqueIds));
+}
+
+export async function bulkReturnToSentToPvs(
+  workspaceId: string,
+  caseFileIds: string[],
+  actorUserId: string
+) {
+  const { uniqueIds, candidates } = await loadCandidates(workspaceId, caseFileIds);
+
+  const notReady = candidates.filter((row) => row.status !== "awaiting_invoice");
+  if (notReady.length > 0) {
+    throw new ValidationError(
+      "Only case files with status 'awaiting_invoice' can be returned to 'sent_to_pvs'"
+    );
+  }
+
+  await db
+    .update(caseFiles)
+    .set({ status: "sent_to_pvs", updatedAt: new Date() })
+    .where(and(eq(caseFiles.workspaceId, workspaceId), inArray(caseFiles.id, uniqueIds)));
+
+  await Promise.all(uniqueIds.map((id) => recordStatusHistory(id, "sent_to_pvs", actorUserId)));
 
   return db.select().from(caseFiles).where(inArray(caseFiles.id, uniqueIds));
 }

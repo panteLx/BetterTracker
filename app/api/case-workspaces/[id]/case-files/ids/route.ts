@@ -25,6 +25,7 @@ export async function GET(
       submittedFrom: searchParams.get("submittedFrom") || undefined,
       submittedTo: searchParams.get("submittedTo") || undefined,
       archived: searchParams.get("archived") === "true" || undefined,
+      returned: searchParams.get("returned") === "true" || undefined,
     };
 
     const ids = await listCaseFileIds(id, filters);
