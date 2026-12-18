@@ -234,6 +234,10 @@
     }
   },
   "batches": {
+    "searchPlaceholder": "Search patient or file number",
+    "searchAria": "Search submissions",
+    "noMatches": "No submissions match \"{query}\".",
+    "moreActions": "More actions",
     "title": "PVS submissions",
     "empty": {
       "title": "No submissions yet",
@@ -487,7 +491,8 @@
     "noResults": "No results.",
     "noData": {
       "title": "No data uploaded yet",
-      "description": "An admin needs to upload Anhang 2 and the Hybrid-DRG list first."
+      "description": "An admin needs to upload Anhang 2 and the Hybrid-DRG list first.",
+      "adminDescription": "Upload Anhang 2 and the Hybrid-DRG list below to enable the lookup."
     },
     "noHybridList": "The Hybrid-DRG list is missing, so Hybrid-DRG status cannot be checked.",
     "aop": {

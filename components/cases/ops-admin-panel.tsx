@@ -58,10 +58,16 @@ function UploadButton({ kind }: { kind: "anhang2" | "hybrid" }) {
   );
 }
 
-export function OpsAdminPanel({ fixedCodes }: { fixedCodes: OpsFixedCodes }) {
+export function OpsAdminPanel({
+  fixedCodes,
+  defaultOpen = false,
+}: {
+  fixedCodes: OpsFixedCodes;
+  defaultOpen?: boolean;
+}) {
   const t = useTranslations("Cases.ops");
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [draft, setDraft] = useState<OpsFixedCodes>(fixedCodes);
   const valid = FIXED_KEYS.every((k) => /^\d{1,10}$/.test(draft[k].trim()));
 

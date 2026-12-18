@@ -236,7 +236,11 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
       ) : null}
 
       {!hasData ? (
-        <EmptyState icon={Search} title={t("noData.title")} description={t("noData.description")} />
+        <EmptyState
+          icon={Search}
+          title={t("noData.title")}
+          description={isAdmin ? t("noData.adminDescription") : t("noData.description")}
+        />
       ) : (
         <>
           <div className="relative">
@@ -320,6 +324,10 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
         </>
       )}
 
+      {isAdmin && data && !hasData ? (
+        <OpsAdminPanel key={JSON.stringify(data.fixedCodes)} fixedCodes={data.fixedCodes} defaultOpen />
+      ) : null}
+
       <OpsFavorites
         isAdmin={isAdmin}
         onPick={(code) => {
@@ -329,7 +337,7 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
         }}
       />
 
-      {isAdmin && data ? <OpsAdminPanel key={JSON.stringify(data.fixedCodes)} fixedCodes={data.fixedCodes} /> : null}
+      {isAdmin && data && hasData ? <OpsAdminPanel key={JSON.stringify(data.fixedCodes)} fixedCodes={data.fixedCodes} /> : null}
     </div>
   );
 }

@@ -234,6 +234,10 @@
     }
   },
   "batches": {
+    "searchPlaceholder": "Patient oder Aktenzeichen suchen",
+    "searchAria": "Einreichungen durchsuchen",
+    "noMatches": "Keine Einreichungen für „{query}“.",
+    "moreActions": "Weitere Aktionen",
     "title": "PVS-Übermittlungen",
     "empty": {
       "title": "Noch keine Übermittlungen",
@@ -487,7 +491,8 @@
     "noResults": "Keine Treffer.",
     "noData": {
       "title": "Noch keine Daten hochgeladen",
-      "description": "Ein Admin muss zuerst Anhang 2 und die Hybrid-DRG-Liste hochladen."
+      "description": "Ein Admin muss zuerst Anhang 2 und die Hybrid-DRG-Liste hochladen.",
+      "adminDescription": "Lade unten Anhang 2 und die Hybrid-DRG-Liste hoch, um die Suche zu aktivieren."
     },
     "noHybridList": "Die Hybrid-DRG-Liste fehlt, der Hybrid-DRG-Status kann deshalb nicht geprüft werden.",
     "aop": {

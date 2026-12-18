@@ -25,7 +25,10 @@ export async function GET(
   if (access.response) return access.response;
 
   try {
-    const items = await listPvsSubmissionBatches(id, { isHidden: wantsHidden });
+    const items = await listPvsSubmissionBatches(id, {
+      isHidden: wantsHidden,
+      q: searchParams.get("q") ?? undefined,
+    });
     return ok({ items });
   } catch (error) {
     return mapServiceError(error);
