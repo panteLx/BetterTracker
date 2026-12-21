@@ -61,7 +61,9 @@ export function OpsUploadPreviewDialog({
                 {t("preview.cancel")}
               </Button>
               <Button type="button" onClick={onConfirm} disabled={pending}>
-                {pending ? t("admin.uploading") : t("preview.confirm", { year: preview.year })}
+                {pending ? t("admin.uploading") : preview.baseline?.type === "sameYear"
+                    ? t("preview.confirm", { year: preview.year })
+                    : t("preview.confirmNew", { year: preview.year })}
               </Button>
             </DialogFooter>
           </>

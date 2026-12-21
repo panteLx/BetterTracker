@@ -609,7 +609,8 @@
       "baselineSameYear": "Vergleich mit der bisherigen Version von {year}.",
       "baselinePreviousYear": "Vergleich mit {year}, für dieses Jahr gibt es noch keine Daten.",
       "cancel": "Abbrechen",
-      "confirm": "Hochladen und {year} ersetzen"
+      "confirm": "Hochladen und {year} ersetzen",
+      "confirmNew": "{year} hochladen"
     }
   },
   "pathology": {
