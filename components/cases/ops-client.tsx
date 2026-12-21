@@ -184,7 +184,7 @@ function ResultDetail({
   );
 }
 
-export function OpsClient({ isAdmin }: { isAdmin: boolean }) {
+export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }) {
   const t = useTranslations("Cases.ops");
   const locale = useLocale();
   const [input, setInput] = useState("");

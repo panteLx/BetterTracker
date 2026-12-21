@@ -27,9 +27,10 @@ export default async function CaseWorkspaceOpsPage({
     queryKey: ["case-workspaces"],
     queryFn: () => listCaseWorkspacesForUser(user.id).then((items) => ({ items })),
   });
+  const overview = await getOpsOverview();
   await queryClient.prefetchQuery({
-    queryKey: ["ops", "", false, false],
-    queryFn: async () => ({ ...(await searchOps("")), ...(await getOpsOverview()) }),
+    queryKey: ["ops", overview.defaultYear, "", false, false],
+    queryFn: async () => ({ ...(await searchOps("", overview.defaultYear)), ...overview }),
   });
 
   await queryClient.prefetchQuery({
@@ -40,7 +41,7 @@ export default async function CaseWorkspaceOpsPage({
   return (
     <CasesPageContainer user={user} workspaceId={workspaceId} hideHeader>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <OpsClient isAdmin={isAdminRole(user.role)} />
+        <OpsClient isAdmin={isAdminRole(user.role)} defaultYear={overview.defaultYear} />
       </HydrationBoundary>
     </CasesPageContainer>
   );

@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const timestamps = {
   createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -629,21 +629,34 @@ export const letterChecks = sqliteTable(
   (table) => [uniqueIndex("letter_checks_workspace_date_idx").on(table.workspaceId, table.date)]
 );
 
-export const opsCodes = sqliteTable("ops_codes", {
-  opsCode: text("ops_code").primaryKey(),
-  description: text("description").notNull(),
-  operation: text("operation"),
-  monitoring: text("monitoring"),
-  anesthesia: text("anesthesia"),
-  funding: text("funding"),
-  hygiene: text("hygiene"),
-  aop115b: integer("aop_115b", { mode: "boolean" }).notNull(),
-});
+export const opsCodes = sqliteTable(
+  "ops_codes",
+  {
+    year: integer("year").notNull(),
+    opsCode: text("ops_code").notNull(),
+    description: text("description").notNull(),
+    operation: text("operation"),
+    monitoring: text("monitoring"),
+    anesthesia: text("anesthesia"),
+    funding: text("funding"),
+    hygiene: text("hygiene"),
+    aop115b: integer("aop_115b", { mode: "boolean" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.year, table.opsCode] }),
+    index("ops_codes_ops_code_idx").on(table.opsCode),
+  ]
+);
 
-export const opsHybridCodes = sqliteTable("ops_hybrid_codes", {
-  opsCode: text("ops_code").primaryKey(),
-  description: text("description").notNull(),
-});
+export const opsHybridCodes = sqliteTable(
+  "ops_hybrid_codes",
+  {
+    year: integer("year").notNull(),
+    opsCode: text("ops_code").notNull(),
+    description: text("description").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.year, table.opsCode] })]
+);
 
 export const opsFavorites = sqliteTable("ops_favorites", {
   id: text("id")

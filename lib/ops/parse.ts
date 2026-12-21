@@ -78,8 +78,12 @@ function resolveColumns<K extends string>(
   return { headerIndex: best.headerIndex, index: best.index as Record<K, number> };
 }
 
-export async function parseAnhang2(bytes: Buffer): Promise<OpsEntry[]> {
-  const rows = await readRows(bytes);
+function yearOf(rows: unknown[][], headerIndex: number, opsCodeColumn: number): number {
+  const match = /^ops (\d{4})$/.exec(normalizeHeader(rows[headerIndex][opsCodeColumn]));
+  return Number(match![1]);
+}
+
+export function parseAnhang2Rows(rows: unknown[][]): { year: number; entries: OpsEntry[] } {
   const { headerIndex, index } = resolveColumns(rows, ANHANG2_COLUMNS);
   const byCode = new Map<string, OpsEntry>();
 
@@ -99,11 +103,10 @@ export async function parseAnhang2(bytes: Buffer): Promise<OpsEntry[]> {
   }
 
   if (byCode.size === 0) throw new ValidationError("File contains no data rows");
-  return [...byCode.values()];
+  return { year: yearOf(rows, headerIndex, index.opsCode), entries: [...byCode.values()] };
 }
 
-export async function parseHybridList(bytes: Buffer): Promise<HybridEntry[]> {
-  const rows = await readRows(bytes);
+export function parseHybridRows(rows: unknown[][]): { year: number; entries: HybridEntry[] } {
   const { headerIndex, index } = resolveColumns(rows, HYBRID_COLUMNS);
   const byCode = new Map<string, HybridEntry>();
 
@@ -114,5 +117,13 @@ export async function parseHybridList(bytes: Buffer): Promise<HybridEntry[]> {
   }
 
   if (byCode.size === 0) throw new ValidationError("File contains no data rows");
-  return [...byCode.values()];
+  return { year: yearOf(rows, headerIndex, index.opsCode), entries: [...byCode.values()] };
+}
+
+export async function parseAnhang2(bytes: Buffer) {
+  return parseAnhang2Rows(await readRows(bytes));
+}
+
+export async function parseHybridList(bytes: Buffer) {
+  return parseHybridRows(await readRows(bytes));
 }

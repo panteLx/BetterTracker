@@ -176,6 +176,13 @@
       "when": 1797406055083,
       "tag": "0024_heavy_kylun",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797848372825,
+      "tag": "0025_luxuriant_rattler",
+      "breakpoints": true
     }
   ]
 }
