@@ -541,7 +541,8 @@
       "saving": "Saving…",
       "saved": "Fixed codes saved.",
       "saveFailed": "Could not save fixed codes.",
-      "digitsOnly": "Digits only, 1 to 10 characters."
+      "digitsOnly": "Digits only, 1 to 10 characters.",
+      "uploadHint": "An upload replaces only the year found in the file."
     },
     "filters": {
       "label": "Show:",
@@ -598,6 +599,16 @@
       "counts": "{added} new · {removed} removed · {changed} changed",
       "empty": "No changes.",
       "truncated": "List shortened, the numbers above are complete."
+    },
+    "preview": {
+      "title": "{kind} for {year}",
+      "file": "{fileName} · {rows} rows",
+      "outsideWindow": "{year} is outside the displayed years. The data is stored but not shown.",
+      "noBaseline": "No comparison possible: there is no data yet for this year or the previous one.",
+      "baselineSameYear": "Compared with the current version of {year}.",
+      "baselinePreviousYear": "Compared with {year}, there is no data for this year yet.",
+      "cancel": "Cancel",
+      "confirm": "Upload and replace {year}"
     }
   },
   "pathology": {
