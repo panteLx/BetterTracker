@@ -12,27 +12,41 @@ import { cn } from "@/lib/utils";
 import { SectionCard } from "@/components/ui/section-card";
 import { fetchJson } from "@/lib/client-fetch";
 import type { OpsFixedCodes } from "@/components/cases/ops-client";
+import { OpsUploadPreviewDialog } from "@/components/cases/ops-upload-preview-dialog";
+import type { UploadKind, UploadPreview } from "@/lib/ops/types";
 
 const FIXED_KEYS = ["letterPost", "letterFax", "flatUnder60", "flatFrom60"] as const;
 
-function UploadButton({ kind }: { kind: "anhang2" | "hybrid" }) {
+function UploadButton({ kind }: { kind: UploadKind }) {
   const t = useTranslations("Cases.ops");
   const queryClient = useQueryClient();
+  const [pending, setPending] = useState<{ file: File; preview: UploadPreview } | null>(null);
 
-  const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const form = new FormData();
-      form.set("kind", kind);
-      form.set("file", file);
-      const response = await fetch("/api/ops/upload", { method: "POST", body: form });
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
-        throw new Error(body.error || t("admin.uploadFailed"));
-      }
-    },
+  async function send(file: File, mode: "preview" | "apply") {
+    const form = new FormData();
+    form.set("kind", kind);
+    form.set("mode", mode);
+    form.set("file", file);
+    const response = await fetch("/api/ops/upload", { method: "POST", body: form });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || t("admin.uploadFailed"));
+    return body;
+  }
+
+  const preview = useMutation({
+    mutationFn: async (file: File) => ({ file, preview: (await send(file, "preview")).preview as UploadPreview }),
+    onSuccess: setPending,
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const apply = useMutation({
+    mutationFn: (file: File) => send(file, "apply"),
     onSuccess: async () => {
       toast.success(t("admin.uploaded"));
-      await queryClient.invalidateQueries({ queryKey: ["ops"] });
+      setPending(null);
+      await Promise.all(
+        ["ops", "ops-history", "ops-changes"].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))
+      );
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -45,15 +59,21 @@ function UploadButton({ kind }: { kind: "anhang2" | "hybrid" }) {
           id={`ops-upload-${kind}`}
           type="file"
           accept=".xlsx"
-          disabled={upload.isPending}
+          disabled={preview.isPending || apply.isPending}
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) upload.mutate(file);
+            if (file) preview.mutate(file);
             e.target.value = "";
           }}
         />
-        {upload.isPending ? <span className="text-xs text-muted-foreground">{t("admin.uploading")}</span> : null}
+        {preview.isPending ? <span className="text-xs text-muted-foreground">{t("admin.uploading")}</span> : null}
       </div>
+      <OpsUploadPreviewDialog
+        preview={pending?.preview ?? null}
+        pending={apply.isPending}
+        onCancel={() => setPending(null)}
+        onConfirm={() => pending && apply.mutate(pending.file)}
+      />
     </div>
   );
 }
@@ -95,6 +115,7 @@ export function OpsAdminPanel({
       </button>
       <div id="ops-admin-content" hidden={!open} className="mt-4 grid gap-6 md:grid-cols-2">
         <div className="space-y-3">
+          <p className="text-xs text-muted-foreground">{t("admin.uploadHint")}</p>
           <UploadButton kind="anhang2" />
           <UploadButton kind="hybrid" />
         </div>

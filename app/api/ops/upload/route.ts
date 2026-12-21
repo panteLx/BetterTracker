@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/guards";
 import { getRequestAuditContext, logAuditEvent } from "@/lib/audit-log";
-import { replaceAnhang2, replaceHybridList } from "@/lib/services/ops-service";
+import { applyUpload, previewUpload } from "@/lib/services/ops-service";
+import { opsUploadModeSchema } from "@/lib/validators/ops";
 import { badRequest, mapServiceError, ok } from "@/lib/http";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -18,23 +19,31 @@ export async function POST(request: Request) {
     if (!file.name.toLowerCase().endsWith(".xlsx")) return badRequest("File must be an .xlsx file");
     if (file.size > MAX_BYTES) return badRequest("File is larger than 10 MB");
 
+    const mode = opsUploadModeSchema.safeParse(form.get("mode") ?? "preview");
+    if (!mode.success) return badRequest("Unknown upload mode");
+
     const bytes = Buffer.from(await file.arrayBuffer());
+    if (mode.data === "preview") return ok({ preview: await previewUpload(kind, bytes, file.name) });
+
     const userId = access.user!.id;
-    const dataset =
-      kind === "anhang2"
-        ? await replaceAnhang2(bytes, file.name, userId)
-        : await replaceHybridList(bytes, file.name, userId);
+    const result = await applyUpload(kind, bytes, file.name, userId);
 
     await logAuditEvent({
       actorUserId: userId,
       action: "ops_dataset_uploaded",
       resourceType: "ops_dataset",
-      resourceId: kind,
-      metadata: { kind, fileName: file.name, rowCount: dataset[kind === "anhang2" ? "anhang2" : "hybrid"]?.rowCount },
+      resourceId: `${kind}:${result.year}`,
+      metadata: {
+        kind,
+        year: result.year,
+        fileName: file.name,
+        rowCount: result.rowCount,
+        counts: result.report?.counts ?? null,
+      },
       ...(await getRequestAuditContext()),
     });
 
-    return ok({ dataset });
+    return ok({ result });
   } catch (error) {
     return mapServiceError(error);
   }

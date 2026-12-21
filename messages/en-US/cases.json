@@ -513,7 +513,8 @@
       "letterFax": "Doctor's letter by fax",
       "flatUnder60": "Flat fee up to 59 years",
       "flatFrom60": "Flat fee from 59 years",
-      "none": "–"
+      "none": "–",
+      "description": "Description"
     },
     "groups": {
       "billing": "Billing",
@@ -540,7 +541,8 @@
       "saving": "Saving…",
       "saved": "Fixed codes saved.",
       "saveFailed": "Could not save fixed codes.",
-      "digitsOnly": "Digits only, 1 to 10 characters."
+      "digitsOnly": "Digits only, 1 to 10 characters.",
+      "uploadHint": "An upload replaces only the year found in the file."
     },
     "filters": {
       "label": "Show:",
@@ -572,7 +574,44 @@
       "editAria": "Edit {code}",
       "deleteAria": "Delete {code}"
     },
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "year": {
+      "label": "Year",
+      "noData": "no data",
+      "showChanges": "Changes vs {previousYear}"
+    },
+    "hybridProvisional": "Hybrid list: {year} version, provisional",
+    "history": {
+      "title": "Year comparison",
+      "absent": "not in list",
+      "new": "New",
+      "provisionalNote": "* provisional: Hybrid list of an earlier year, this year's list is still missing."
+    },
+    "changes": {
+      "title": "Changes {year} vs {previousYear}",
+      "description": "Comparison of the uploaded lists from year to year.",
+      "noComparison": "No comparison possible, the file is missing for one of the two years.",
+      "loading": "Loading…"
+    },
+    "diff": {
+      "added": "New",
+      "removed": "Removed",
+      "changed": "Changed",
+      "counts": "{added} new · {removed} removed · {changed} changed",
+      "empty": "No changes.",
+      "truncated": "List shortened, the numbers above are complete."
+    },
+    "preview": {
+      "title": "{kind} for {year}",
+      "file": "{fileName} · {rows} rows",
+      "outsideWindow": "{year} is outside the displayed years. The data is stored but not shown.",
+      "noBaseline": "No comparison possible: there is no data yet for this year or the previous one.",
+      "baselineSameYear": "Compared with the current version of {year}.",
+      "baselinePreviousYear": "Compared with {year}, there is no data for this year yet.",
+      "cancel": "Cancel",
+      "confirm": "Upload and replace {year}",
+      "confirmNew": "Upload {year}"
+    }
   },
   "pathology": {
     "title": "Pathology lists",

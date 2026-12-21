@@ -9,15 +9,17 @@ export async function GET(request: Request) {
 
   try {
     const params = new URL(request.url).searchParams;
-    const { q, hideHybrid, hideNo115b } = opsSearchQuerySchema.parse({
+    const { q, hideHybrid, hideNo115b, year } = opsSearchQuerySchema.parse({
       q: params.get("q") ?? "",
       hideHybrid: params.get("hideHybrid") ?? undefined,
       hideNo115b: params.get("hideNo115b") ?? undefined,
+      year: params.get("year") ?? undefined,
     });
-    const [search, overview] = await Promise.all([
-      searchOps(q, { hideHybrid: hideHybrid === "1", hideNo115b: hideNo115b === "1" }),
-      getOpsOverview(),
-    ]);
+    const overview = await getOpsOverview();
+    const search = await searchOps(q, year ?? overview.defaultYear, {
+      hideHybrid: hideHybrid === "1",
+      hideNo115b: hideNo115b === "1",
+    });
     return ok({ ...search, ...overview });
   } catch (error) {
     return mapServiceError(error);
