@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, CircleAlert, CircleCheck, Copy, Search } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, Copy, GitCompare, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -13,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { SectionCard } from "@/components/ui/section-card";
 import { OpsFavorites } from "@/components/cases/ops-favorites";
 import { OpsAdminPanel } from "@/components/cases/ops-admin-panel";
+import { OpsChangesDialog } from "@/components/cases/ops-changes-dialog";
+import { OpsYearComparison } from "@/components/cases/ops-year-comparison";
+import type { OpsYearInfo } from "@/lib/ops/types";
 import { fetchJson } from "@/lib/client-fetch";
 import { getAopEligibility } from "@/lib/ops/aop-rule";
 import { cn } from "@/lib/utils";
@@ -26,9 +31,6 @@ export type OpsFixedCodes = {
   flatUnder60: string;
   flatFrom60: string;
 };
-
-type DatasetFile = { fileName: string; uploadedAt: string; rowCount: number };
-export type OpsDataset = { anhang2: DatasetFile | null; hybrid: DatasetFile | null };
 
 type OpsResult = {
   opsCode: string;
@@ -46,7 +48,8 @@ type OpsResponse = {
   items: OpsResult[];
   total: number;
   fixedCodes: OpsFixedCodes;
-  dataset: OpsDataset;
+  years: OpsYearInfo[];
+  defaultYear: number;
 };
 
 function CodeRow({
@@ -115,11 +118,11 @@ function CodeGroup({
 function ResultDetail({
   item,
   fixedCodes,
-  hybridListMissing,
+  yearInfo,
 }: {
   item: OpsResult;
   fixedCodes: OpsFixedCodes;
-  hybridListMissing: boolean;
+  yearInfo: OpsYearInfo;
 }) {
   const t = useTranslations("Cases.ops");
   const eligibility = getAopEligibility({ aop115b: item.aop115b, hybridDrg: item.hybridDrg });
@@ -162,7 +165,12 @@ function ResultDetail({
             {t("fields.hybrid")}: {yesNo(item.hybridDrg)}
           </Badge>
         </div>
-        {hybridListMissing ? <p className="text-xs text-muted-foreground">{t("noHybridList")}</p> : null}
+        {yearInfo.hybridYear === null ? <p className="text-xs text-muted-foreground">{t("noHybridList")}</p> : null}
+        {yearInfo.hybridProvisional ? (
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            {t("hybridProvisional", { year: yearInfo.hybridYear ?? 0 })}
+          </p>
+        ) : null}
 
         <CodeGroup title={t("groups.billing")} blocked={blocked}>
           <CodeRow label={t("fields.operation")} value={item.operation} blocked={blocked} />
@@ -179,12 +187,13 @@ function ResultDetail({
         <CodeGroup title={t("groups.anesthesia")} blocked={blocked}>
           <CodeRow label={t("fields.anesthesia")} value={item.anesthesia} blocked={blocked} />
         </CodeGroup>
+        <OpsYearComparison opsCode={item.opsCode} />
       </div>
     </SectionCard>
   );
 }
 
-export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }) {
+export function OpsClient({ isAdmin, defaultYear }: { isAdmin: boolean; defaultYear: number }) {
   const t = useTranslations("Cases.ops");
   const locale = useLocale();
   const [input, setInput] = useState("");
@@ -192,20 +201,22 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }
   const [selected, setSelected] = useState<string | null>(null);
   const [showHybrid, setShowHybrid] = useState(true);
   const [showNo115b, setShowNo115b] = useState(true);
+  const [year, setYear] = useState(defaultYear);
+  const [changesOpen, setChangesOpen] = useState(false);
 
   const { data } = useQuery({
-    queryKey: ["ops", query, !showHybrid, !showNo115b],
+    queryKey: ["ops", year, query, !showHybrid, !showNo115b],
     queryFn: () =>
       fetchJson<OpsResponse>(
-        `/api/ops?q=${encodeURIComponent(query)}&hideHybrid=${showHybrid ? 0 : 1}&hideNo115b=${showNo115b ? 0 : 1}`
+        `/api/ops?q=${encodeURIComponent(query)}&year=${year}&hideHybrid=${showHybrid ? 0 : 1}&hideNo115b=${showNo115b ? 0 : 1}`
       ),
     placeholderData: keepPreviousData,
   });
 
   const items = data?.items ?? [];
   const current = items.find((i) => i.opsCode === selected) ?? items[0] ?? null;
-  const dataset = data?.dataset;
-  const hasData = Boolean(dataset?.anhang2);
+  const yearInfo = data?.years.find((y) => y.year === year);
+  const hasData = Boolean(yearInfo?.anhang2);
 
   return (
     <div className="space-y-4">
@@ -214,10 +225,33 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }
         <p className="mt-1 hidden text-sm text-muted-foreground sm:block">{t("description")}</p>
       </div>
 
-      {dataset ? (
+      {data ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented
+            label={t("year.label")}
+            size="sm"
+            value={String(year)}
+            onValueChange={(v) => {
+              setYear(Number(v));
+              setSelected(null);
+            }}
+            items={data.years.map((y) => ({
+              value: String(y.year),
+              label: y.anhang2 ? String(y.year) : `${y.year} · ${t("year.noData")}`,
+              buttonProps: { disabled: !y.anhang2 && y.year !== year },
+            }))}
+          />
+          <Button type="button" variant="outline" size="sm" onClick={() => setChangesOpen(true)}>
+            <GitCompare className="h-4 w-4" />
+            {t("year.showChanges", { previousYear: year - 1 })}
+          </Button>
+        </div>
+      ) : null}
+
+      {yearInfo ? (
         <div className="flex flex-wrap gap-x-6 gap-y-0.5 text-xs text-muted-foreground">
           {(["anhang2", "hybrid"] as const).map((kind) => {
-            const f = dataset[kind];
+            const f = yearInfo[kind];
             return (
               <span key={kind}>
                 <span className="font-medium">{t(`dataset.${kind}`)}: </span>
@@ -226,6 +260,8 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }
                     <span className="hidden sm:inline">{f.fileName} · </span>
                     {t("dataset.info", { rows: f.rowCount, date: formatDate(f.uploadedAt, locale) })}
                   </>
+                ) : kind === "hybrid" && yearInfo.hybridProvisional ? (
+                  t("hybridProvisional", { year: yearInfo.hybridYear ?? 0 })
                 ) : (
                   t("dataset.none")
                 )}
@@ -312,11 +348,7 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }
                       </a>
                     ) : null}
                   </p>
-                  <ResultDetail
-                    item={current}
-                    fixedCodes={data.fixedCodes}
-                    hybridListMissing={!dataset?.hybrid}
-                  />
+                  {yearInfo ? <ResultDetail item={current} fixedCodes={data.fixedCodes} yearInfo={yearInfo} /> : null}
                 </div>
               ) : null}
             </div>
@@ -338,6 +370,8 @@ export function OpsClient({ isAdmin }: { isAdmin: boolean; defaultYear: number }
       />
 
       {isAdmin && data && hasData ? <OpsAdminPanel key={JSON.stringify(data.fixedCodes)} fixedCodes={data.fixedCodes} /> : null}
+
+      <OpsChangesDialog year={year} open={changesOpen} onOpenChange={setChangesOpen} />
     </div>
   );
 }

@@ -513,7 +513,8 @@
       "letterFax": "Arztbrief per Fax",
       "flatUnder60": "Pauschale bis 59 Jahre",
       "flatFrom60": "Pauschale ab 59 Jahre",
-      "none": "–"
+      "none": "–",
+      "description": "Bezeichnung"
     },
     "groups": {
       "billing": "Abrechnung",
@@ -572,7 +573,32 @@
       "editAria": "{code} bearbeiten",
       "deleteAria": "{code} löschen"
     },
-    "showAll": "Alle anzeigen"
+    "showAll": "Alle anzeigen",
+    "year": {
+      "label": "Jahr",
+      "noData": "keine Daten",
+      "showChanges": "Änderungen ggü. {previousYear}"
+    },
+    "hybridProvisional": "Hybrid-Liste: Stand {year}, vorläufig",
+    "history": {
+      "title": "Jahresvergleich",
+      "absent": "nicht in Liste",
+      "new": "Neu"
+    },
+    "changes": {
+      "title": "Änderungen {year} ggü. {previousYear}",
+      "description": "Vergleich der hochgeladenen Listen von Jahr zu Jahr.",
+      "noComparison": "Kein Vergleich möglich, für eines der beiden Jahre fehlt die Datei.",
+      "loading": "Wird geladen…"
+    },
+    "diff": {
+      "added": "Neu",
+      "removed": "Entfernt",
+      "changed": "Geändert",
+      "counts": "{added} neu · {removed} entfernt · {changed} geändert",
+      "empty": "Keine Änderungen.",
+      "truncated": "Liste gekürzt, die Zahlen oben sind vollständig."
+    }
   },
   "pathology": {
     "title": "Pathologie-Listen",
