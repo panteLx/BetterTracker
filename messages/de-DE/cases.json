@@ -584,7 +584,8 @@
     "history": {
       "title": "Jahresvergleich",
       "absent": "nicht in Liste",
-      "new": "Neu"
+      "new": "Neu",
+      "provisionalNote": "* vorläufig: Hybrid-Liste eines früheren Jahres, die Liste dieses Jahres fehlt noch."
     },
     "changes": {
       "title": "Änderungen {year} ggü. {previousYear}",

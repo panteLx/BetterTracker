@@ -61,6 +61,9 @@ export function OpsYearComparison({ opsCode }: { opsCode: string }) {
           </tbody>
         </table>
       </div>
+      {data.items.some((y) => y.entry && y.hybridProvisional) ? (
+        <p className="mt-1 text-xs text-muted-foreground">{t("history.provisionalNote")}</p>
+      ) : null}
     </div>
   );
 }

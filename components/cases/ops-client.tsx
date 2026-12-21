@@ -252,6 +252,13 @@ export function OpsClient({ isAdmin, defaultYear }: { isAdmin: boolean; defaultY
         <div className="flex flex-wrap gap-x-6 gap-y-0.5 text-xs text-muted-foreground">
           {(["anhang2", "hybrid"] as const).map((kind) => {
             const f = yearInfo[kind];
+            if (kind === "hybrid" && !f && yearInfo.hybridProvisional) {
+              return (
+                <span key={kind} className="text-amber-700 dark:text-amber-300">
+                  {t("hybridProvisional", { year: yearInfo.hybridYear ?? 0 })}
+                </span>
+              );
+            }
             return (
               <span key={kind}>
                 <span className="font-medium">{t(`dataset.${kind}`)}: </span>
@@ -260,8 +267,6 @@ export function OpsClient({ isAdmin, defaultYear }: { isAdmin: boolean; defaultY
                     <span className="hidden sm:inline">{f.fileName} · </span>
                     {t("dataset.info", { rows: f.rowCount, date: formatDate(f.uploadedAt, locale) })}
                   </>
-                ) : kind === "hybrid" && yearInfo.hybridProvisional ? (
-                  t("hybridProvisional", { year: yearInfo.hybridYear ?? 0 })
                 ) : (
                   t("dataset.none")
                 )}
