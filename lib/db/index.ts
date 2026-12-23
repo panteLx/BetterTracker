@@ -1,14 +1,14 @@
-import Database from "better-sqlite3";
+import type Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import fs from "fs";
 import path from "path";
 import * as schema from "./schema";
 import { env } from "@/lib/env";
+import { convertDataDirectory } from "@/lib/encryption/convert.mjs";
+import { openDatabase, resolveDatabasePath } from "@/lib/encryption/database.mjs";
+import { loadKeys } from "@/lib/encryption/keys.mjs";
 
-const rawPath = env.databaseUrl.replace(/^file:/, "");
-const dbPath = path.isAbsolute(rawPath)
-  ? rawPath
-  : path.join(/* turbopackIgnore: true */ process.cwd(), rawPath);
+const dbPath = resolveDatabasePath(env.databaseUrl);
 
 fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
@@ -33,7 +33,14 @@ function enableWalMode(database: Database.Database) {
   }
 }
 
-const sqlite = new Database(dbPath);
+const keys = loadKeys();
+
+// `next build` must not rewrite a developer's local database.
+if (keys && process.env.NEXT_PHASE !== "phase-production-build") {
+  convertDataDirectory(dbPath, null, keys);
+}
+
+const sqlite = openDatabase(dbPath, keys);
 enableWalMode(sqlite);
 sqlite.pragma("foreign_keys = ON");
 

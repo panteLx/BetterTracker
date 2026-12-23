@@ -117,6 +117,58 @@ client IPs in the audit log. Leave it unset when the app is exposed directly:
 the header is then ignored rather than trusted, login attempts share one
 rate-limit bucket, and audit-log IPs are recorded as unknown.
 
+### Optional: Encryption at rest
+
+```bash
+ENCRYPTION_KEY=             # openssl rand -base64 32
+# or, instead:
+ENCRYPTION_KEY_FILE=        # path to a file containing the key (wins)
+```
+
+With a key set, the database and the invoice PDFs are encrypted (ChaCha20-Poly1305
+and AES-256-GCM, both with 256-bit keys). Without one they are stored as plain
+files. Recommended if you store patient data.
+
+- **Keep the key apart from the data and its backups.** A key file inside the
+  data volume protects nothing.
+- **A lost key means lost data.** There is no recovery.
+- **Existing data is encrypted on the next start.** Back up the data directory
+  first, check the result, then destroy that unencrypted backup. Older backups
+  and old blocks on the disk stay readable until you destroy them.
+- It protects copied disks, volumes and backups, not a compromised running
+  server. Files users download (PDF and ZIP exports) are not encrypted.
+- `drizzle-kit studio`, `push` and `pull` cannot open an encrypted database.
+  Use `npm run db:migrate` to migrate.
+
+#### Changing or removing the key
+
+Stop the app first. If a run is interrupted, run it again before starting the app.
+
+```bash
+docker compose stop bettertracker
+docker compose run --rm -e NEW_ENCRYPTION_KEY=<new key> bettertracker node scripts/encryption.mjs rotate
+```
+
+Then put the new key into `.env` and start the app. To remove encryption, run
+`node scripts/encryption.mjs decrypt` the same way and delete `ENCRYPTION_KEY`
+before starting. Without Docker: `npm run data:encryption rotate`.
+
+#### Transport
+
+Encryption at rest does not protect traffic. Run the app behind a TLS 1.3
+reverse proxy with the post-quantum key exchange `X25519MLKEM768`, so recorded
+traffic cannot be decrypted later. [Caddy](https://caddyserver.com) supports it:
+
+```caddyfile
+finance.example.com {
+    reverse_proxy bettertracker:3000
+}
+```
+
+Do not publish port 3000 to the network in that setup (remove `ports` from
+`compose.yaml`, or bind it to `127.0.0.1:3000:3000`), and set
+`BETTER_AUTH_URL` to the `https://` address.
+
 ### Optional: Custom OIDC
 
 ```bash
