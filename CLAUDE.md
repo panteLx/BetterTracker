@@ -11,7 +11,7 @@ npm run dev              # Start dev server
 npm run build             # Production build
 npm run lint               # ESLint (eslint-config-next, flat config)
 npm run db:generate        # Generate a drizzle migration after editing lib/db/schema.ts
-npm run db:migrate         # Apply migrations (also runs automatically via instrumentation.node.ts when RUN_MIGRATIONS=true)
+npm run db:migrate         # Apply migrations with the app's migrator, key-aware (also runs automatically via instrumentation.node.ts when RUN_MIGRATIONS=true)
 npm run seed                # Migrate + run scripts/seed.ts
 npm run release patch|minor|major   # Bump version, tag, push, create GitHub release (maintainers only, needs gh CLI)
 ```
@@ -60,6 +60,7 @@ Every route handler under `app/api/**/route.ts` follows the same shape:
 
 - SQLite via `better-sqlite3` + Drizzle ORM. Single schema file: `lib/db/schema.ts`. `lib/db/index.ts` opens the DB file (path from `DATABASE_URL`, default `file:./data/sqlite.db`) with WAL mode and foreign keys on.
 - After editing the schema, run `npm run db:generate` to produce a migration under `drizzle/`, then `npm run db:migrate`. In production, migrations instead run at boot via `instrumentation.ts`/`instrumentation.node.ts` when `RUN_MIGRATIONS=true`.
+- Optional encryption at rest (`ENCRYPTION_KEY`): `better-sqlite3` is an npm alias for `better-sqlite3-multiple-ciphers`. Open the database only through `lib/encryption/database.mjs`, and read/write invoice files only through `lib/storage/invoice-files.ts`. `lib/encryption/*.mjs` stays plain ESM because the standalone scripts run it with bare `node`.
 - Every table gets `createdAt`/`updatedAt` from the shared `timestamps` helper at the top of `schema.ts`.
 
 ### Data fetching / loading UX
