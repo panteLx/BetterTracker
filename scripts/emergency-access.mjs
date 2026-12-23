@@ -1,8 +1,8 @@
 // Break-glass access when OIDC is unavailable: sets a one-time password for a
 // superadmin. Usage: node scripts/emergency-access.mjs <superadmin-email>
 import crypto from "node:crypto";
-import path from "node:path";
-import Database from "better-sqlite3";
+import { openDatabase, resolveDatabasePath } from "../lib/encryption/database.mjs";
+import { loadKeys } from "../lib/encryption/keys.mjs";
 
 // better-auth is bundled into the server build and not resolvable from the
 // standalone image, so its scrypt format ("salt:key", hex) is reproduced here.
@@ -23,14 +23,7 @@ if (!email) {
   process.exit(1);
 }
 
-const rawPath = (process.env.DATABASE_URL || "file:./data/sqlite.db").replace(
-  /^file:/,
-  ""
-);
-const dbPath = path.isAbsolute(rawPath)
-  ? rawPath
-  : path.join(process.cwd(), rawPath);
-const db = new Database(dbPath, { fileMustExist: true });
+const db = openDatabase(resolveDatabasePath(), loadKeys(), { fileMustExist: true });
 db.pragma("foreign_keys = ON");
 
 const account = db

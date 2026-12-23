@@ -11,8 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
     "seed": "npm run db:migrate && tsx scripts/seed.ts",
+    "data:encryption": "node --env-file-if-exists=.env scripts/encryption.mjs",
     "auth:emergency": "node --env-file-if-exists=.env scripts/emergency-access.mjs",
     "release": "node scripts/release.mjs"
   },
