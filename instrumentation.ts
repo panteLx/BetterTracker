@@ -8,12 +8,14 @@ export async function register() {
   const { env } = await import("./lib/env");
   void env.authSecret;
 
-  // Importing this opens the database, so a wrong or missing encryption key
-  // also stops the container at start.
-  const { migrateDatabase, warnIfUnencrypted } = await import("./instrumentation.node");
+  // A wrong or missing encryption key stops the container at start.
+  const { migrateDatabase, openDatabaseOrExit, warnIfUnencrypted } = await import(
+    "./instrumentation.node"
+  );
+  await openDatabaseOrExit();
   warnIfUnencrypted();
 
   if (process.env.RUN_MIGRATIONS === "true") {
-    migrateDatabase();
+    await migrateDatabase();
   }
 }
