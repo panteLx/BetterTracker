@@ -1,7 +1,7 @@
 "use client";
 
 import { createAuthClient } from "better-auth/react";
-import { adminClient, genericOAuthClient } from "better-auth/client/plugins";
+import { adminClient } from "better-auth/client/plugins";
 import { ac, roles } from "@/lib/auth/access-control";
 
 // No baseURL: better-auth resolves it from window.location.origin in the
@@ -9,7 +9,6 @@ import { ac, roles } from "@/lib/auth/access-control";
 // from event handlers, never during SSR).
 export const authClient = createAuthClient({
   plugins: [
-    genericOAuthClient(),
     adminClient({
       ac,
       roles,

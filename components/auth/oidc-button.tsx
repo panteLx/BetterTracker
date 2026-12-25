@@ -27,8 +27,8 @@ export function OidcButton({
     setIsLoading(true);
 
     try {
-      const result = await signIn.oauth2({
-        providerId: OIDC_PROVIDER_ID,
+      const result = await signIn.social({
+        provider: OIDC_PROVIDER_ID,
         callbackURL: "/",
         errorCallbackURL: mode === "login" ? "/login" : "/register",
         ...(mode === "register"

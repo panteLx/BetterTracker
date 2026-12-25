@@ -179,6 +179,12 @@ OIDC_CLIENT_SECRET=
 OIDC_SCOPES=openid,profile,email
 ```
 
+Register this redirect URI at your identity provider, using your public URL:
+
+```
+https://tracker.example.com/api/auth/oauth2/callback/oidc
+```
+
 ### Optional: Localization
 
 ```bash
