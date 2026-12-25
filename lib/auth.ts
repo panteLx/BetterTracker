@@ -8,6 +8,7 @@ import { ac, roles } from "@/lib/auth/access-control";
 import { env } from "@/lib/env";
 import { handleFirstUserPromotion } from "@/lib/auth/first-user";
 import { oidcConfig } from "@/lib/auth/oidc";
+import { oidcCompat } from "@/lib/auth/oidc-compat";
 import { SESSION_FRESH_AGE_SECONDS } from "@/lib/auth/session-policy";
 import { passwordAuthEnabled } from "@/lib/auth/password-auth";
 import {
@@ -99,7 +100,9 @@ export const auth = betterAuth({
   session: {
     freshAge: SESSION_FRESH_AGE_SECONDS,
   },
-  plugins: oidcPlugin ? [oidcPlugin, adminPlugin] : [adminPlugin],
+  plugins: oidcPlugin
+    ? [oidcPlugin, oidcCompat, adminPlugin]
+    : [adminPlugin],
   user: {
     // Off: addresses are never verified (no mail delivery), and the profile
     // route enforces the same rule for the UI's own email change.

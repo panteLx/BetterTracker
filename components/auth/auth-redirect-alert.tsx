@@ -58,12 +58,13 @@ function getAlertContent(
       return {
         title: t("redirectAlert.accessDenied.title"),
       };
-    case "email_is_missing":
+    case "email_not_found":
       return {
         title: t("redirectAlert.emailMissing.title"),
         description: t("redirectAlert.emailMissing.description"),
       };
-    case "oauth_code_verification_failed":
+    case "invalid_code":
+    case "unable_to_get_user_info":
       return {
         title: t("redirectAlert.oidcVerificationFailed.title"),
         description: t("redirectAlert.oidcVerificationFailed.description"),

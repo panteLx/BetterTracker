@@ -68,6 +68,17 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75],
   },
+  // The OIDC callback URL from before Better Auth 1.7, still registered at
+  // self-hosters' identity providers. See lib/auth/oidc-compat.ts.
+  async redirects() {
+    return [
+      {
+        source: "/api/auth/oauth2/callback/:providerId",
+        destination: "/api/auth/callback/:providerId",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

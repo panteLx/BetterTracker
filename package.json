@@ -32,13 +32,14 @@
     "@radix-ui/react-tooltip": "^1.5.1",
     "@react-pdf/renderer": "^4.9.2",
     "@tanstack/react-query": "^5.108.9",
-    "better-auth": "^1.6.35",
+    "better-auth": "^1.7.32",
     "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^12.11.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.4",
+    "jose": "^6.3.1",
     "libphonenumber-js": "^1.13.19",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
@@ -74,6 +75,9 @@
   },
   "overrides": {
     "postcss": "^8.5.25",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
   }
 }
