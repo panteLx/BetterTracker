@@ -36,6 +36,9 @@ function verifyHmacIdTokens(provider: SocialProvider) {
         issuer,
         audience,
         algorithms,
+        // Same requirements as Better Auth's own JWKS verification.
+        requiredClaims: ["iss", "sub", "aud", "exp", "iat"],
+        clockTolerance: 30,
       });
       return !nonce || payload.nonce === nonce;
     },
