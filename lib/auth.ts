@@ -8,6 +8,7 @@ import { ac, roles } from "@/lib/auth/access-control";
 import { env } from "@/lib/env";
 import { handleFirstUserPromotion } from "@/lib/auth/first-user";
 import { oidcConfig } from "@/lib/auth/oidc";
+import { OIDC_PROVIDER_ID } from "@/lib/auth/oidc-constants";
 import { oidcCompat } from "@/lib/auth/oidc-compat";
 import { SESSION_FRESH_AGE_SECONDS } from "@/lib/auth/session-policy";
 import { passwordAuthEnabled } from "@/lib/auth/password-auth";
@@ -95,6 +96,15 @@ export const auth = betterAuth({
     disableSignUp: false,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
+  },
+  // Lets a signed-in user link the identity provider from their profile even if
+  // it does not assert `email_verified` (the addresses must still match).
+  // Signing in never links by itself: local addresses are unverified, so anyone
+  // could have registered one before its owner arrives through OIDC.
+  account: {
+    accountLinking: {
+      trustedProviders: [OIDC_PROVIDER_ID],
+    },
   },
   // Deleting an account is destructive, so it needs a recent sign-in.
   session: {

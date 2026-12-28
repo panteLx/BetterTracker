@@ -15,7 +15,6 @@ import {
 type LoginPageProps = {
   searchParams: Promise<{
     error?: string | string[];
-    error_description?: string | string[];
   }>;
 };
 
@@ -29,7 +28,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const loginMessage = await getLoginMessage();
   const query = await searchParams;
   const error = getFirstValue(query.error);
-  const errorDescription = getFirstValue(query.error_description);
 
   return (
     <div className="min-h-screen flex">
@@ -97,7 +95,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
           <AuthRedirectAlert
             error={error}
-            errorDescription={errorDescription}
             registrationEnabled={registrationEnabled}
             variant="login"
           />
