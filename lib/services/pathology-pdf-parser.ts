@@ -105,7 +105,6 @@ function loadDoc(pdfjs: Pdfjs, bytes: Uint8Array) {
   return pdfjs.getDocument({
     data: bytes,
     useSystemFonts: true,
-    isEvalSupported: false,
     verbosity: 0,
   }).promise;
 }
