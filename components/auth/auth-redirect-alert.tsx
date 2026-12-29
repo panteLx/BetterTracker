@@ -9,9 +9,8 @@ import {
 
 type AuthRedirectAlertProps = {
   error?: string;
-  errorDescription?: string;
   registrationEnabled: boolean;
-  variant: "login" | "register";
+  variant: "login" | "register" | "profile";
 };
 
 type AlertContent = {
@@ -24,7 +23,6 @@ type AlertContent = {
 function getAlertContent(
   {
     error,
-    errorDescription,
     registrationEnabled,
     variant,
   }: AuthRedirectAlertProps,
@@ -58,6 +56,26 @@ function getAlertContent(
       return {
         title: t("redirectAlert.accessDenied.title"),
       };
+    case "account_not_linked":
+      return {
+        title: t("redirectAlert.accountNotLinked.title"),
+        description: t("redirectAlert.accountNotLinked.description"),
+      };
+    case "email_does_not_match":
+      return {
+        title: t("redirectAlert.emailMismatch.title"),
+        description: t("redirectAlert.emailMismatch.description"),
+      };
+    case "account_already_linked_to_different_user":
+      return {
+        title: t("redirectAlert.linkedElsewhere.title"),
+        description: t("redirectAlert.linkedElsewhere.description"),
+      };
+    case "unable_to_link_account":
+      return {
+        title: t("redirectAlert.linkFailed.title"),
+        description: t("redirectAlert.linkFailed.description"),
+      };
     case "email_not_found":
       return {
         title: t("redirectAlert.emailMissing.title"),
@@ -71,8 +89,11 @@ function getAlertContent(
       };
     default:
       return {
-        title: t("redirectAlert.default.title"),
-        description: errorDescription || error,
+        title:
+          variant === "profile"
+            ? t("redirectAlert.linkFailed.title")
+            : t("redirectAlert.default.title"),
+        description: t("redirectAlert.default.description", { code: error }),
       };
   }
 }

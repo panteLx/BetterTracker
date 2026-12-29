@@ -52,5 +52,13 @@
     "confirmDescription": "You'll be signed out of your current session and redirected to the login page.",
     "cancel": "Cancel",
     "signingOut": "Signing out…"
+  },
+  "sso": {
+    "title": "Single sign-on",
+    "linked": "Your account is linked to {provider}.",
+    "description": "Link {provider} to sign in without a password. It has to use the same email address.",
+    "link": "Link {provider}",
+    "linking": "Redirecting…",
+    "errorToast": "Could not start linking"
   }
 }

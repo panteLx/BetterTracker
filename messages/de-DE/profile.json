@@ -52,5 +52,13 @@
     "confirmDescription": "Du wirst aus deiner aktuellen Sitzung abgemeldet und zur Anmeldeseite weitergeleitet.",
     "cancel": "Abbrechen",
     "signingOut": "Abmelden…"
+  },
+  "sso": {
+    "title": "Single Sign-On",
+    "linked": "Dein Konto ist mit {provider} verknüpft.",
+    "description": "Verknüpfe {provider}, um dich ohne Passwort anzumelden. Die E-Mail-Adresse muss übereinstimmen.",
+    "link": "{provider} verknüpfen",
+    "linking": "Weiterleiten…",
+    "errorToast": "Verknüpfung konnte nicht gestartet werden"
   }
 }

@@ -103,11 +103,15 @@ export async function verifyUserPassword(userId: string, password: string) {
 }
 
 export async function hasCredentialAccount(userId: string) {
+  return hasAccount(userId, "credential");
+}
+
+export async function hasAccount(userId: string, providerId: string) {
   const rows = await db
     .select({ id: accountTable.id })
     .from(accountTable)
     .where(
-      and(eq(accountTable.userId, userId), eq(accountTable.providerId, "credential"))
+      and(eq(accountTable.userId, userId), eq(accountTable.providerId, providerId))
     )
     .limit(1);
 
